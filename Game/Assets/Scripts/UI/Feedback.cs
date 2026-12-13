@@ -18,7 +18,7 @@ namespace Tidywick
 
         void Fly(int id, Rect from, Rect to, float delay = 0)
         {
-            if (!save.still) flights.Add(new Flight(Room.pieces[id].icon, from, to, delay));
+            if (!save.still) flights.Add(new Flight(board.Pieces[id].icon, from, to, delay));
         }
 
         void Animate()
@@ -43,12 +43,12 @@ namespace Tidywick
                 else if (hot < -1 && Playing)
                 {
                     int id = -hot - 2;
-                    if ((board.Remaining & (1 << id)) != 0 && board.Blockers(id) == 0)
+                    if (board.Visible(id) && board.Cover(id) < 0)
                     {
                         var r = ScreenItem(id);
                         if (roomRect.Contains(r.min) && roomRect.Contains(r.max))
                         {
-                            var p = Room.pieces[id];
+                            var p = board.Pieces[id];
                             effects.Item(p.icon, Pad(r, pressed != -1 || save.still ? 0 : 4), p.tilt,
                                 pressed != -1 ? C(0xE8CF96) : Color.white);
                         }

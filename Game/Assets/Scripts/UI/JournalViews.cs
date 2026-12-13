@@ -14,7 +14,7 @@ namespace Tidywick
             table.Cover(vertical ? "portrait" : "hero", full, vertical ? .5f : .42f, .18f);
             panel.Picture("title", new Rect(cx - size / 2, cy - size / 6, size, size / 3));
             float buttonTop = cy + size / 6 + (vertical ? 54 : 38);
-            string action = save.finished && Current.moves.Length == 0 ? "Finale" : Current.entered ? "Continue" : "Play";
+            string action = save.atEnding ? "Ending" : Current.entered ? "Continue" : "Play";
             Button(panel, new Rect(cx - 211, buttonTop, 422, 123), action, Continue, true, Mark.Play, 48);
             Button(panel, new Rect(cx - 193, buttonTop + 162, 386, 97), "Rooms", OpenRooms, false, Mark.Rooms, 38, true);
             RoundButton(panel, Box(width - 87, 83, 110), Mark.Settings, OpenMenu);
@@ -22,31 +22,37 @@ namespace Tidywick
 
         void DrawFinale()
         {
+            var chapter = island.chapters[CurrentChapter];
+            var painting = CurrentChapter != 0 && endingImage ? endingImage : CanvasKit.Art("dusk");
             bool vertical = width / height < 1.12f;
+            bool complete = save.Stars == island.rooms.Length;
             if (vertical)
             {
                 table.Shape(full, C(0x102E4B), 0, C(0x1E5564));
-                table.Cover("dusk", new Rect(0, height * .05f, width, height * .46f), .62f, .35f);
+                table.Cover(painting, new Rect(0, 0, width, height * .55f), .74f, .44f);
             }
-            else table.Cover("dusk", full);
-            Rect r = vertical ? new Rect((width - 905) / 2, height * .52f, 905, 704)
-                : new Rect(Mathf.Max(55, width * .06f), height - 686, 815, 619);
+            else table.Cover(painting, full, .71f);
+            Rect r = vertical ? new Rect((width - 905) / 2, height * .52f, 905, 686)
+                : new Rect(Mathf.Max(55, width * .045f), height - 686, 815, 619);
             Card(panel, r);
-            panel.Label("THE LIGHTHOUSE SONG", At(r, 0, 48, r.width, 44), 30, Teal, Face.Bold);
-            panel.Label("Welcome home", At(r, 0, 108, r.width, 84), 68, Ink, Face.Title);
-            panel.Label("The lantern boats are back. The keeper steps ashore, opens her coat, and out tumbles Fig’s favorite sock.",
-                At(r, 61, 199, r.width - 122, 166), 35, Ink, Face.Body, TextAnchor.MiddleCenter, true);
-            for (int i = 0; i < island.rooms.Length; i++)
+            panel.Label(chapter.name.ToUpperInvariant(), At(r, 0, 41, r.width, 44), 30, Teal, Face.Bold);
+            panel.Label(chapter.ending, At(r, 0, 96, r.width, 88), chapter.ending.Length > 15 ? 58 : 66, Ink, Face.Title);
+            panel.Label(chapter.caption, At(r, 60, 189, r.width - 120, 179), 34, Ink, Face.Body, TextAnchor.MiddleCenter, true);
+            for (int i = 0; i < Island.ChapterSize; i++)
             {
-                int note = i;
-                Rect star = Box(r.center.x + (i - 2.5f) * 100, r.y + 418, 89);
+                int note = ChapterStart + i;
+                Rect star = Box(r.center.x + (i - 2.5f) * 100, r.y + 421, 89);
                 panel.Picture("star", star, angle: i % 2 == 0 ? -9 : 9);
                 Register(star, () => score.Arrive(note));
             }
-            Button(panel, At(r, 49, r.height - 125, r.width * .5f - 65, 86), "Hear song", () => score.Song(island.rooms.Length), false, Mark.Music, 35);
-            Button(panel, At(r, r.width / 2 + 15, r.height - 125, r.width * .5f - 64, 86), "Rooms", OpenRooms, true, Mark.Rooms, 35);
-            RoundButton(panel, Box(81, 80, 110), Mark.Home, () => StartView(View.Cover));
+            Button(panel, At(r, 37, r.height - 124, r.width * .46f - 54, 89),
+                complete ? "All songs" : "Hear song", () => score.Song(complete ? 0 : ChapterStart, complete ? island.rooms.Length : Island.ChapterSize),
+                false, Mark.Music, 33);
+            Button(panel, At(r, r.width * .46f + 10, r.height - 124, r.width * .54f - 46, 89),
+                complete ? "Chapters" : "Next chapter", PlayNextChapter, true, complete ? Mark.Rooms : Mark.Next, 34);
+            RoundButton(panel, Box(81, 80, 110), Mark.Home, () => { score.StopSong(); StartView(View.Cover); });
             RoundButton(panel, Box(width - 81, 80, 110), Mark.Settings, OpenMenu);
+            RoundButton(panel, Box(width - 81, 224, 110), Mark.Rooms, OpenRooms);
         }
 
         Rect SheetRect(float w, float h) => new Rect((width - w) / 2, (height - h) / 2, w, h);
@@ -59,6 +65,7 @@ namespace Tidywick
                 case Sheet.Menu: DrawMenu(); break;
                 case Sheet.How: DrawGuide(); break;
                 case Sheet.Rooms: DrawRooms(); break;
+                case Sheet.Chapters: DrawChapters(); break;
                 case Sheet.Restart: DrawConfirm(); break;
                 default: DrawStory(); break;
             }
@@ -71,23 +78,24 @@ namespace Tidywick
             bool found = sheet != Sheet.Intro;
             bool reviewing = sheet == Sheet.Memory;
             int index = reviewing ? memory : save.current;
-            Room chapter = island.rooms[index];
+            Room room = island.rooms[index];
             Rect r = SheetRect(865, found ? 882 : 772);
             Card(modal, r, 58);
             Rect token = Box(r.center.x, r.y + 38, 226);
             modal.Shape(Pad(token, 14), Cream, 150);
             modal.Picture(found ? "star" : "fig", token, angle: found ? -8 : 4);
-            modal.Label($"ROOM {index + 1}   /   {chapter.time.ToUpperInvariant()}", At(r, 0, 175, r.width, 52), 33, Teal, Face.Bold);
-            modal.Label(found ? chapter.note : chapter.name, At(r, 0, 246, r.width, 93), 60, Ink, Face.Title);
-            modal.Label(found ? chapter.discovery : chapter.introduction, At(r, 66, 355, r.width - 132, 211), 39,
+            modal.Label($"ROOM {index + 1}   /   {room.time.ToUpperInvariant()}", At(r, 0, 175, r.width, 52), 33, Teal, Face.Bold);
+            modal.Label(found ? room.note : room.name, At(r, 0, 246, r.width, 93), 60, Ink, Face.Title);
+            modal.Label(found ? room.discovery : room.introduction, At(r, 66, 355, r.width - 132, 211), 39,
                 Ink, Face.Body, TextAnchor.MiddleCenter, true);
             if (found)
             {
-                for (int i = 0; i < island.rooms.Length; i++)
+                int start = index / Island.ChapterSize * Island.ChapterSize;
+                for (int i = 0; i < Island.ChapterSize; i++)
                 {
-                    int star = i;
+                    int star = start + i;
                     Rect badge = Box(r.center.x + (i - 2.5f) * 92, r.y + 636, 75);
-                    if (save.pages[i].found)
+                    if (save.pages[star].found)
                     {
                         modal.Picture("star", badge);
                         Register(badge, () => score.Arrive(star));
@@ -98,13 +106,13 @@ namespace Tidywick
                 {
                     CloseAt(r, () => Show(Sheet.Rooms));
                     Button(modal, At(r, 70, 730, 331, 102), "Hear note", () => score.Arrive(index), false, Mark.Music, 35);
-                    Button(modal, At(r, 432, 730, 365, 102), save.pages[index].moves.Length > 0 ? "Continue" : "Replay",
-                        () => Visit(index, save.pages[index].moves.Length == 0), true, Mark.Play, 37);
+                    Button(modal, At(r, 432, 730, 365, 102), save.pages[index].replaying ? "Continue" : "Replay",
+                        () => Visit(index, !save.pages[index].replaying), true, Mark.Play, 37);
                 }
                 else
                 {
                     Button(modal, At(r, 60, 725, 271, 103), "Rooms", OpenRooms, false, Mark.Rooms, 35, true);
-                    Button(modal, At(r, 359, 725, 447, 103), index + 1 == island.rooms.Length ? "Light the lamp" : "Next room",
+                    Button(modal, At(r, 359, 725, 447, 103), (index + 1) % Island.ChapterSize == 0 ? "Hear the song" : "Next room",
                         Advance, true, Mark.Next, 41);
                 }
             }
@@ -184,6 +192,13 @@ namespace Tidywick
         void OpenRooms()
         {
             beforeRooms = sheet;
+            browseChapter = CurrentChapter;
+            Show(Sheet.Rooms);
+        }
+
+        void Browse(int step)
+        {
+            browseChapter = (browseChapter + step + island.chapters.Length) % island.chapters.Length;
             Show(Sheet.Rooms);
         }
 
@@ -192,38 +207,79 @@ namespace Tidywick
             Rect r = SheetRect(926, 1214);
             Card(modal, r, 57);
             CloseAt(r, () => Show(beforeRooms));
-            modal.Label("The lighthouse", At(r, 0, 37, r.width, 89), 56, Ink, Face.Title);
-            modal.Label($"{save.Stars} of {island.rooms.Length} singing stars", At(r, 0, 131, r.width, 55), 34, Teal, Face.Bold);
-            for (int i = 0; i < island.rooms.Length; i++)
+            Button(modal, At(r, 43, 32, 292, 81), "Chapters", () => Show(Sheet.Chapters), false, Mark.Book, 34, true);
+            modal.Picture("star", At(r, 421, 31, 72, 72), angle: -8);
+            modal.Label($"{save.Stars} / {island.rooms.Length}", At(r, 508, 35, 235, 73), 37, Teal, Face.Bold, TextAnchor.MiddleLeft);
+            RoundButton(modal, At(r, 47, 136, 87, 87), Mark.Back, () => Browse(-1), false);
+            RoundButton(modal, At(r, 792, 136, 87, 87), Mark.Next, () => Browse(1), false);
+            var chapter = island.chapters[browseChapter];
+            modal.Label(chapter.name, At(r, 139, 130, 648, 97), 50, Ink, Face.Title);
+            int first = browseChapter * Island.ChapterSize;
+            for (int i = 0; i < Island.ChapterSize; i++)
             {
-                int index = i;
-                var room = island.rooms[i];
-                bool unlocked = save.CanVisit(i), found = save.pages[i].found;
-                Rect box = At(r, 51 + i % 2 * 423, 219 + i / 2 * 284, 399, 254);
+                int index = first + i;
+                var room = island.rooms[index];
+                bool unlocked = save.CanVisit(index), found = save.pages[index].found;
+                Rect box = At(r, 51 + i % 2 * 423, 252 + i / 2 * 271, 399, 245);
                 modal.Shape(Shift(box, 0, 4), C(0xC6A777), 27);
                 modal.Shape(box, Sand, 27);
                 var crop = At(box, 8, 8, 383, 177);
-                modal.Cover(room.key, crop, .5f, .025f);
+                modal.Picture("preview-" + chapter.key, crop, uv: new Rect(i % 2 * .5f, (2 - i / 2) / 3f, .5f, 1f/3));
                 if (!unlocked)
                 {
-                    modal.Shape(crop, C(0x183C42, .59f));
-                    modal.Icon(Mark.Lock, Inside(crop, 67), Cream);
+                    modal.Shape(crop, C(0x183C42, .56f));
+                    modal.Icon(Mark.Lock, Inside(crop, 65), Cream);
                 }
+                Rect number = At(crop, 9, 9, 62, 54);
+                modal.Shape(number, Ink, 21);
+                modal.Label((index + 1).ToString(), number, 29, Cream, Face.Bold);
                 if (found) modal.Picture("star", At(box, 296, -6, 97, 97), angle: 12);
-                modal.Label(room.name, At(box, 0, 188, box.width, 61), 35, unlocked ? Ink : Muted, Face.Bold);
+                if (!save.pages[index].Solved && save.pages[index].moves.Length > 0)
+                {
+                    Rect badge = At(box, 208, 121, 175, 56);
+                    modal.Shape(badge, Teal, 28);
+                    modal.Label("Continue", badge, 29, White, Face.Bold);
+                }
+                modal.Label(room.name, At(box, 0, 185, box.width, 59), room.name.Length >= 15 ? 32 : 35, unlocked ? Ink : Muted, Face.Bold);
                 if (unlocked) Register(box, () =>
                 {
                     if (found) { memory = index; Show(Sheet.Memory); }
                     else Visit(index);
                 });
             }
-            if (save.Stars == island.rooms.Length)
-                Button(modal, At(r, 214, 1083, 498, 90), "Play finale", () =>
-                {
-                    StartView(View.Finale);
-                    score.Song(island.rooms.Length);
-                }, true, Mark.Music);
-            else modal.Label("Find each star to open the next room.", At(r, 0, 1078, r.width, 92), 33, Muted);
+            modal.Label($"Chapter {browseChapter + 1} of {island.chapters.Length}", At(r, 48, 1083, 310, 74), 32, Teal, Face.Bold);
+            if (save.ChapterStars(browseChapter) == Island.ChapterSize)
+                Button(modal, At(r, 422, 1071, 448, 90), "View ending", () => ShowEnding(browseChapter), true, Mark.Music, 36);
+            else
+                Button(modal, At(r, 422, 1071, 448, 90),
+                    save.pages[save.ResumeIndex(browseChapter)].entered ? "Continue" : "Start chapter",
+                    () => StartChapter(browseChapter), true, Mark.Play, 36);
+        }
+
+        void DrawChapters()
+        {
+            Rect r = SheetRect(936, 1248);
+            Card(modal, r, 57);
+            CloseAt(r, () => Show(Sheet.Rooms));
+            modal.Label("Around the island", At(r, 54, 31, 770, 100), 56, Ink, Face.Title);
+            modal.Label("Choose any chapter to begin.", At(r, 0, 124, r.width, 51), 32, Teal, Face.Bold);
+            for (int i = 0; i < island.chapters.Length; ++i)
+            {
+                int number = i;
+                var chapter = island.chapters[i];
+                Rect box = At(r, 40 + i % 2 * 437, 197 + i / 2 * 204, 418, 183);
+                bool active = browseChapter == i;
+                modal.Shape(Shift(box, 0, 5), active ? Deep : C(0xC6A777), 28);
+                modal.Shape(box, active ? Teal : Sand, 28);
+                Rect crop = At(box, 7, 7, box.width - 14, 113);
+                modal.Picture("preview-" + chapter.key, crop, uv: new Rect(.002f, .764f, .496f, .202f));
+                var progress = At(crop, crop.width - 122, 9, 113, 56);
+                modal.Shape(progress, Ink, 27);
+                modal.Picture("star", At(progress, 3, 1, 52, 52));
+                modal.Label(save.ChapterStars(i) + "/6", At(progress, 48, 0, 59, progress.height), 27, White, Face.Bold);
+                modal.Label(chapter.name, At(box, 0, 121, box.width, 58), 34, active ? Cream : Ink, Face.Bold);
+                Register(box, () => { browseChapter = number; Show(Sheet.Rooms); });
+            }
         }
     }
 }

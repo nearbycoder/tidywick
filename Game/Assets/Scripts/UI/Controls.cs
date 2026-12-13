@@ -18,7 +18,7 @@ namespace Tidywick
         bool pinching, dragging, touching;
         float pinchDistance;
         Vector2 pinchAt;
-        bool Playing => view == View.Game && sheet == Sheet.None;
+        bool Playing => view == View.Game && sheet == Sheet.None && !loading && !loadFailed;
 
         void Register(Rect rect, Action action, int item = -1) => targets.Add(new Target(rect, action, item));
 
@@ -27,7 +27,7 @@ namespace Tidywick
 
         Rect ScreenItem(int id)
         {
-            var p = Room.pieces[id];
+            var p = board.Pieces[id];
             return Box(roomRect.x + pan.x + p.x * zoom, roomRect.y + pan.y + p.y * zoom, p.size * zoom);
         }
 
@@ -37,28 +37,13 @@ namespace Tidywick
                 if (targets[i].item < 0 && targets[i].rect.Contains(at)) return i;
             if (!Playing || !roomRect.Contains(at) || board.Clear) return -1;
             Vector2 point = World(at);
-            int nearest = -1;
-            float distance = 82 / zoom;
-            // Resolve alpha-accurate hits front to back, then allow a small
-            // finger tolerance only where no actual pixel was touched.
-            for (int j = Room.drawOrder.Length - 1; j >= 0; j--)
+            if (suggested >= 0 && board.Visible(suggested))
             {
-                int id = Room.drawOrder[j];
-                if ((board.Remaining & (1 << id)) == 0) continue;
-                Piece p = Room.pieces[id];
-                Vector2 offset = point - new Vector2(p.x, p.y);
-                if (offset.sqrMagnitude > p.size * p.size * .66f) continue;
-                float angle = -p.tilt * Mathf.Deg2Rad;
-                float cs = Mathf.Cos(angle), sn = Mathf.Sin(angle);
-                Vector2 sample = new Vector2(offset.x * cs - offset.y * sn, offset.x * sn + offset.y * cs);
-                if (CanvasKit.HitItem(p.icon, sample / p.size + new Vector2(.5f, .5f))) return -id - 2;
-                if (offset.magnitude < distance && board.Blockers(id) == 0)
-                {
-                    nearest = -id - 2;
-                    distance = offset.magnitude;
-                }
+                var goal = board.Pieces[suggested];
+                if ((point - new Vector2(goal.x, goal.y)).magnitude < goal.size / 2 + 12) return -suggested - 2;
             }
-            return nearest;
+            int hit = CanvasKit.HitPiece(board, point, zoom);
+            return hit < 0 ? -1 : -hit - 2;
         }
 
         void Activate(int target)
@@ -67,18 +52,21 @@ namespace Tidywick
             if (target < -1 && Playing) Pick(-target - 2);
             else if (target >= 0 && target < targets.Count)
             {
-                if (targets[target].item < 0) score.Click();
+                if (targets[target].item >= 0) { Pick(targets[target].item); return; }
+                score.Click();
                 targets[target].act();
             }
         }
 
         void Back()
         {
+            if (loadFailed) { loadFailed = false; dirty = true; return; }
             switch (sheet)
             {
                 case Sheet.Menu: Show(Sheet.None); break;
                 case Sheet.How: Show(returnTo); break;
                 case Sheet.Rooms: Show(beforeRooms); break;
+                case Sheet.Chapters: Show(Sheet.Rooms); break;
                 case Sheet.Memory: Show(Sheet.Rooms); break;
                 case Sheet.Restart: Show(Sheet.Menu); break;
                 case Sheet.Intro: BeginRoom(); break;
@@ -94,6 +82,11 @@ namespace Tidywick
         void ReadInput()
         {
             if (Input.GetKeyDown(KeyCode.Escape)) { Back(); return; }
+            if (sheet == Sheet.Rooms)
+            {
+                if (Input.GetKeyDown(KeyCode.LeftArrow)) { Browse(-1); return; }
+                if (Input.GetKeyDown(KeyCode.RightArrow)) { Browse(1); return; }
+            }
             if (Input.GetKeyDown(KeyCode.Tab) && targets.Count > 0)
             {
                 if (Playing && zoom > 1) ResetZoom();
@@ -141,7 +134,7 @@ namespace Tidywick
                     pinchDistance = distance / zoom;
                     pinchAt = World(center);
                 }
-                zoom = Mathf.Clamp(distance / pinchDistance, 1, 2.6f);
+                zoom = Mathf.Clamp(distance / pinchDistance, 1, 3.5f);
                 pan = center - roomRect.position - pinchAt * zoom;
                 ApplyZoom();
                 return;
@@ -194,6 +187,11 @@ namespace Tidywick
         {
             int previous = pressed;
             pressed = -1;
+            if (sheet == Sheet.Rooms && Mathf.Abs(at.x - down.x) > 142 && Mathf.Abs(at.y - down.y) < 105)
+            {
+                Browse(at.x < down.x ? 1 : -1);
+                return;
+            }
             if (dragging || previous == -1) return;
             bool jitter = Vector2.Distance(at, down) < 22;
             if (TargetAt(at) == previous || jitter) Activate(previous);
@@ -209,7 +207,7 @@ namespace Tidywick
         void ToggleZoom()
         {
             if (zoom > 1.05f) ResetZoom();
-            else ZoomAt(1.75f, roomRect.center);
+            else ZoomAt(2.15f, roomRect.center);
         }
 
         void CenterRoom(Vector2 focus)
@@ -221,7 +219,7 @@ namespace Tidywick
         void ZoomAt(float amount, Vector2 at)
         {
             Vector2 from = World(at);
-            zoom = Mathf.Clamp(amount, 1, 2.6f);
+            zoom = Mathf.Clamp(amount, 1, 3.5f);
             pan = at - roomRect.position - from * zoom;
             ApplyZoom();
         }

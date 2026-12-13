@@ -1,6 +1,6 @@
 # Tidywick art direction
 
-Fig is a ginger tabby with a teal scarf and a brass star. Each room has its own light, palette and work surfaces. The changing light outside ties them to a single day.
+Fig is a ginger tabby with a teal scarf and a brass star. Each room has its own light, palette and work surfaces. The changing light outside follows the day in each chapter.
 
 The built-in OpenAI image generation tool created the original illustrations using the prompts below. The production images live in [the Unity art folder](../Game/Assets/Resources/Art), [the app icon folder](../Game/Assets/Art) and [site images](../site/images). Production preparation includes export at game sizes, slicing transparent sheets into evenly padded cells, and encoding WebP for the site. No reference-game graphics or video are included.
 
@@ -102,3 +102,7 @@ Use case: illustration-story. A transparent PNG sheet of only FOUR separate rich
 ### desk
 
 Use case: illustration-story. Create a wide landscape 16:9 artwork for the neutral tabletop backdrop behind the play area of this cozy game. Bird's eye perfectly straight top-down view of the entire screen filled edge to edge by an old sea-green teal painted wood cottage work desk, beautifully softly textured wide horizontal wood planks in a rich slightly muted dark turquoise (deep ocean teal), fine subtle wood grain, soft warm light grazing the tabletop from upper left. A few scattered seaside treasures tucked into the EXTREME corners and cropped by the edges: a curl of thick golden ship rope in the upper left, a few small peach shells and sand dollar in the lower right, the very corner tip of a faded parchment sea chart in upper right, tiny white daisies and a piece of folded blue gingham fabric in bottom left. Center 83 percent of the entire artwork is EMPTY neutral unobstructed green-teal wood. It's very important to keep the objects constrained to very far edges only. Match the supplied reference's elegant hand painted gouache seaside illustration style with paper tooth, warm colored outlines. The reference is style only, do not include the room. No text, no borders, no UI, no characters.
+
+## The journey around the island
+
+[Campaign art prompts](CAMPAIGN-ART.md) describe the additional rooms, packing list illustrations and painted chapter endings. The gallery and shared background JPEGs have a .bytes extension so Unity can decode the compressed files on demand. The chapter cards combine six room crops into a single sheet. The larger scenes use [StreamingAssets](../Game/Assets/StreamingAssets).

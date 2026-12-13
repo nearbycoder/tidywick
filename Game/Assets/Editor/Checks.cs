@@ -1,13 +1,13 @@
 using System;
-using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
 using Random = System.Random;
 
 namespace Tidywick.Editor
 {
-    // Run in the pinned editor without any platform SDK or test-framework dependency.
     public static class Checks
     {
         static int checks;
@@ -25,42 +25,60 @@ namespace Tidywick.Editor
             island.Compile();
             var journal = Journal.Decode(island, "");
             Verify(journal.Stars == 0 && journal.CanVisit(0) && !journal.CanVisit(1), "new journal");
-            Verify(Journal.Decode(island, "{broken").Stars == 0, "recover malformed JSON");
-            var all = new HashSet<int>();
+            Verify(Journal.Decode(island, "{broken").Stars == 0, "malformed journal");
+            int total = 0, trials = Environment.GetCommandLineArgs().Contains("-stress") ? 500 : 12;
+            var types = new HashSet<string>();
             var random = new Random(2309);
+            foreach (var chapter in island.chapters)
+            {
+                Verify(File.Exists("Assets/StreamingAssets/sheets/" + chapter.key + ".png"), "items " + chapter.key);
+                Verify(CanvasKit.Art("preview-" + chapter.key), "preview " + chapter.key);
+                Verify(chapter == island.chapters[0] || File.Exists("Assets/StreamingAssets/endings/" + chapter.key + ".jpg"), "ending " + chapter.key);
+                Verify(!string.IsNullOrWhiteSpace(chapter.caption), "missing ending text");
+            }
             foreach (Room room in island.rooms)
             {
-                Verify(Resources.Load<Texture2D>("Art/" + room.key) != null, "art for " + room.key);
-                foreach (var piece in room.pieces) all.Add(piece.icon);
-                var board = new Board(room);
-                Verify(board.Undo() == -1 && board.Tap(-1) == Move.Invalid, "empty board");
-                for (int id = 0; id < room.pieces.Length; id++)
-                    if (board.Blockers(id) != 0) Verify(board.Tap(id) == Move.Covered && !board.CanUndo, "covered item");
-                Solve(board);
-                Verify(board.PackedCount == room.pieces.Length && board.Hint() == -1, "clear");
-                Verify(Board.Restore(room, board.Save()).Clear, "restore cleared board");
-                Verify(!Board.Restore(room, new[] { int.MaxValue }).CanUndo, "corrupt moves");
-                while (board.CanUndo) board.Undo();
-                Verify(board.PackedCount == 0 && board.State.Pocket == 0 && board.Remaining == room.All, "reversible");
-                for (int trial = 0; trial < 500; trial++)
+                Verify(File.Exists("Assets/StreamingAssets/rooms/" + room.key + ".jpg"), "room " + room.key);
+                Verify(Resources.Load<AudioClip>("Sound/star" + room.pitch), "musical note " + room.pitch);
+                Verify(Board.Completed(room).Clear, "completed memory");
+                var map = new Scatter(room);
+                var twin = new Scatter(room);
+                var board = new Board(room, map);
+                Verify(board.Pieces.Length >= 200 && board.Pieces.Length <= 300, "per-room density");
+                Verify(board.DrawOrder.SequenceEqual(twin.drawOrder), "consistent depth order");
+                total += board.Pieces.Length;
+                for (int id = 0; id < board.Pieces.Length; id++)
                 {
-                    board = new Board(room);
-                    int length = random.Next(1, 60);
+                    Piece item = board.Pieces[id];
+                    types.Add(room.chapter.items[item.icon]);
+                    Verify(item.x == twin.pieces[id].x && item.y == twin.pieces[id].y, "consistent points");
+                    if (board.Cover(id) >= 0) Verify(board.Tap(id) == Move.Covered && !board.CanUndo, "covered item");
+                }
+                Verify(board.Undo() == -1 && board.Tap(-1) == Move.Invalid, "empty undo");
+                CheckBasket(board);
+                Solve(board);
+                Verify(board.PackedCount == board.Pieces.Length && board.Hint() == -1, "clear");
+                Verify(Board.Restore(room, board.Save(), map).Clear, "restore clear");
+                Verify(!Board.Restore(room, new[] { int.MaxValue }, map).CanUndo, "corrupt save");
+                while (board.CanUndo) board.Undo();
+                Verify(board.PackedCount == 0 && board.State.Empty == 0 && board.Save().Length == 0, "undo all");
+                for (int trial = 0; trial < trials; trial++)
+                {
+                    board = new Board(room, map);
+                    int length = random.Next(15, 440);
                     for (int i = 0; i < length && !board.Clear; i++)
                     {
-                        if (random.Next(8) == 0) board.Undo();
-                        else if (random.Next(4) == 0) board.Tap(board.Hint());
-                        else board.Tap(random.Next(room.pieces.Length));
-                        Verify((board.State.Pocket & board.State.packed) == 0, "no duplicated items");
+                        int action = random.Next(12);
+                        if (action == 0) board.Undo();
+                        else if (action < 6) board.Tap(board.Hint());
+                        else board.Tap(random.Next(board.Pieces.Length));
                     }
-                    var clone = Board.Restore(room, board.Save());
-                    Verify(clone.State.Equals(board.State), "save and undo history round trip");
+                    var clone = Board.Restore(room, board.Save(), map);
+                    Verify(clone.State.Same(board.State), "replay snapshot");
                     Solve(clone);
                 }
-                Debug.Log($"Checked {room.name} / {room.pieces.Length} items and 500 randomized games");
+                Debug.Log($"Checked {room.name} / {board.Pieces.Length} items, {room.icons.Length} types, {trials} randomized games");
             }
-            ForFirstRoom(island);
-            Verify(all.Count == island.items.Length, "unused art: " + string.Join(", ", Enumerable.Range(0, island.items.Length).Except(all).Select(i => island.items[i])));
             for (int i = 0; i < island.rooms.Length; i++)
             {
                 journal.current = i;
@@ -69,37 +87,59 @@ namespace Tidywick.Editor
                 var roundTrip = Journal.Decode(island, JsonUtility.ToJson(journal));
                 Verify(roundTrip.current == i && roundTrip.Stars == i + 1, "unlock progress");
             }
-            foreach (var sheet in new[] { "shore", "gardenItems", "loftItems", "chartItems" })
+            Verify(journal.NextChapter(0) == -1, "all chapters completed");
+            Verify(types.Count == island.chapters.SelectMany(chapter => chapter.items).Distinct().Count(), "all objects used");
+            var progress = Journal.Decode(island, "");
+            for (int chapter = 0; chapter < island.chapters.Length; chapter++)
             {
-                var tex = Resources.Load<Texture2D>("Art/" + sheet);
-                Verify(tex && tex.isReadable && tex.width == 1024 && tex.height == 1024, "readable atlas " + sheet);
+                int start = chapter * Island.ChapterSize;
+                Verify(progress.ResumeIndex(chapter) == start && progress.CanVisit(start), "independent start");
+                Verify(!progress.CanVisit(start + 1), "locked second room");
+                progress.current = start;
+                progress.pages[start].found = true;
+                Verify(progress.CanVisit(start + 1) && progress.ResumeIndex(chapter) == start + 1, "next open room");
+                progress.pages[start].replaying = true;
+                Verify(Journal.Decode(island, JsonUtility.ToJson(progress)).ResumeIndex(chapter) == start, "resume replay");
             }
-            Debug.Log($"TIDYWICK PASS / {checks} checks, {island.rooms.Length} rooms, {all.Count} unique items.");
+            Debug.Log($"TIDYWICK PASS / {checks} checks, {island.rooms.Length} rooms, {types.Count} types, {total} pickups.");
         }
 
-        static void ForFirstRoom(Island island)
+        static void CheckBasket(Board board)
         {
-            var b = new Board(island.rooms[0]);
-            foreach (int id in new[] { 6, 8, 11 }) Verify(b.Tap(id) == Move.Stashed, "stash");
-            Verify(b.Tap(10) == Move.Full && b.State.Empty < 0, "full basket cannot lose");
-            Verify(b.Tap(6) == Move.Returned && b.Tap(6) == Move.Stashed, "put back and re-stash");
-            Verify(b.Tap(3) == Move.Packed && b.Tap(4) == Move.Packed, "pack into full basket");
-            var before = b.State;
-            Verify(b.Tap(5) == Move.Packed && b.IsPacked(6) && b.IsPacked(8), "automatic transfer");
-            Verify(b.Undo() == 5 && before.Equals(b.State), "undo transfer");
-            Solve(b);
+            foreach (int id in board.DrawOrder)
+                if (board.Cover(id) == -1 && !board.IsOpen(id))
+                {
+                    bool full = board.State.Empty < 0;
+                    var packed = board.State;
+                    Move result = board.Tap(id);
+                    if (full)
+                    {
+                        Verify(result == Move.Full && board.State == packed, "basket overflow");
+                        int slot = board.State.Slot(1);
+                        Verify(board.Tap(slot) == Move.Returned && board.Tap(slot) == Move.Stashed, "return and re-stash");
+                        break;
+                    }
+                    Verify(result == Move.Stashed, "stash");
+                }
+            Verify(board.State.Empty < 0, "reachable full basket");
         }
 
         static void Solve(Board board)
         {
-            int limit = board.Room.pieces.Length * 4;
+            int limit = board.Pieces.Length * 3;
             while (!board.Clear && limit-- > 0)
             {
                 int id = board.Hint();
+                var before = board.State;
                 var move = board.Tap(id);
                 Verify(move == Move.Packed || move == Move.Stashed || move == Move.Returned, "legal hint");
+                if (board.PackedCount > before.PackedCount + 1)
+                {
+                    Verify(board.Undo() == id && board.State.Same(before), "undo auto-transfer");
+                    board.Tap(id);
+                }
             }
-            Verify(board.Clear && board.State.Pocket == 0, board.Room.name + " hint loop or deadlock");
+            Verify(board.Clear && board.State.Empty == 0, board.Room.name + " hint loop or deadlock");
         }
     }
 }

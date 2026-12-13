@@ -70,7 +70,8 @@ namespace Tidywick
 
         void DrawRoom()
         {
-            scene.Picture(Room.key, new Rect(0, 0, 1000, 1250));
+            scene.RoomPicture(roomImage, new Rect(0, 0, 1000, 1250));
+            pile.Render(board, suggested);
             if (board.Clear)
             {
                 if (sheet == Sheet.Found) return;
@@ -83,27 +84,19 @@ namespace Tidywick
                 return;
             }
 
-            foreach (int id in Room.drawOrder)
+            for (int i = 0; i < board.DrawOrder.Length; i++)
             {
-                if ((board.Remaining & (1 << id)) == 0) continue;
-                Piece p = Room.pieces[id];
+                int id = board.DrawOrder[i];
+                if (!board.Visible(id) || board.Cover(id) >= 0) continue;
+                Register(ScreenItem(id), null, id);
+            }
+            if (suggested >= 0 && board.Visible(suggested))
+            {
+                Piece p = board.Pieces[suggested];
                 Rect r = Box(p.x, p.y, p.size);
-                if (id == suggested)
-                {
-                    scene.Shape(Pad(r, 13), Yellow, 180);
-                    scene.Shape(Pad(r, 5), C(0xFFF6CE), 180);
-                }
-                bool buried = board.Blockers(id) != 0;
-                scene.Item(p.icon, Shift(r, 1, 11), p.tilt, C(0x471D01, .24f));
-                scene.Item(p.icon, Shift(r, 1, 5), p.tilt, C(0x381400, .23f));
-                scene.Item(p.icon, r, p.tilt, buried ? C(0xD7C5B6) : White);
-                // Each visible top object is a keyboard target. Pointer hit
-                // testing below uses the actual silhouette, even through holes.
-                if (!buried)
-                {
-                    int key = id;
-                    Register(ScreenItem(id), () => Pick(key), id);
-                }
+                scene.Shape(Pad(r, 14), Yellow, 180);
+                scene.Shape(Pad(r, 6), C(0xFFF9D6), 180);
+                scene.Item(p.icon, r, p.tilt);
             }
         }
 
@@ -135,18 +128,21 @@ namespace Tidywick
                 wide ? 37 : 35, Ink, Face.Bold);
             for (int i = 0; i < 3; i++)
             {
-                int id = q * 3 + i;
+                int goal = q * 3 + i;
                 Rect box = CardItem(index, i);
-                destinations[id] = box;
-                bool packed = board.IsPacked(id);
-                panel.Shape(box, packed ? C(0xF6FFF2, .62f) : Cream, 26);
-                panel.Item(Room.pieces[id].icon, Pad(box, -10), tint: packed ? C(0xFFFFFF, .44f) : White);
-                if (packed)
+                destinations[goal] = box;
+                bool packed = board.GoalDone(goal);
+                panel.Shape(box, packed ? C(0xF6FFF2, .62f) : Cream, 24);
+                Rect art = Box(box.center.x, box.center.y - (wide ? 15 : 14), box.width * .76f);
+                panel.Item(Room.icons[goal], art, tint: packed ? C(0xFFFFFF, .46f) : White);
+                Rect count = new Rect(box.center.x - 49, box.yMax - 36, 98, 39);
+                panel.Shape(count, packed ? Green : Ink, 22);
+                if (packed) panel.Icon(Mark.Check, Inside(count, 34), White);
+                else
                 {
-                    panel.Shape(Box(box.xMax - 24, box.yMax - 22, 52), Green, 26);
-                    panel.Icon(Mark.Check, Box(box.xMax - 24, box.yMax - 22, 35), White);
+                    panel.Label($"{board.State.Count(goal)}/{Room.quantities[goal]}", count, 28, White, Face.Bold);
+                    Register(box, () => Hint(board.Locate(goal)));
                 }
-                else Register(box, () => Hint(id));
             }
         }
 
@@ -154,15 +150,15 @@ namespace Tidywick
         {
             int count = board.PackedCount;
             panel.Shape(bounds, C(0xD6BE94), 12, C(0xEFDCB7));
-            if (count > 0) panel.Shape(new Rect(bounds.position, new Vector2(bounds.width * count / Room.pieces.Length, bounds.height)),
+            if (count > 0) panel.Shape(new Rect(bounds.position, new Vector2(bounds.width * count / board.Pieces.Length, bounds.height)),
                 C(0x41B6A7), 12, Teal);
         }
 
         void DrawBasket(float cx, float cy, float cell)
         {
-            for (int s = 0; s < 3; s++)
+            for (int s = 0; s < Board.Capacity; s++)
             {
-                var r = Box(cx + (s - 1) * (cell + 14), cy, cell);
+                var r = Box(cx + (s - 2) * (cell + 11), cy, cell);
                 int id = board.State.Slot(s);
                 slots[s] = r;
                 if (id == suggested && id >= 0) panel.Shape(Pad(r, 8), Yellow, 35);
@@ -171,7 +167,7 @@ namespace Tidywick
                 if (id < 0) panel.Icon(Mark.Basket, Inside(r, cell * .45f), C(0x9E7953, .55f));
                 else
                 {
-                    panel.Item(Room.pieces[id].icon, Pad(r, -6));
+                    panel.Item(board.Pieces[id].icon, Pad(r, -6));
                     Register(r, () => Pick(id));
                 }
             }
@@ -182,10 +178,10 @@ namespace Tidywick
             if (message != null) return message;
             if (board.Clear) return "You found a singing star!";
             if (board.State.Empty < 0) return "Tap a spare to put it back.";
-            if (board.State.Pocket != 0) return "Your basket saves things for later.";
+            if (board.State.HasItems) return "Your basket saves things for later.";
             if (board.PackedCount == 0 && save.current == 0) return "Tap items that match either list.";
             if (board.PackedCount < 4 && save.current == 0) return "Tap a picture on a list for a clue.";
-            if (board.PackedCount < 7 && save.current <= 1) return "Move things aside to see underneath.";
+            if (board.PackedCount < 15) return "Pinch or use + to zoom. Drag to pan.";
             return "Tap Fig for a hint.";
         }
 
@@ -195,15 +191,15 @@ namespace Tidywick
             Card(panel, side, 49);
             RoundButton(panel, At(side, 28, 30, 91, 91), Mark.Menu, OpenMenu);
             panel.Label($"ROOM {save.current + 1} / {island.rooms.Length}", At(side, 105, 19, 380, 45), 26, Muted, Face.Bold);
-            panel.Label(Room.name, At(side, 98, 65, 394, 66), 44, Ink, Face.Title);
+            panel.Label(Room.name, At(side, 98, 65, 394, 66), Room.name.Length > 13 ? 34 : 43, Ink, Face.Title);
             RoundButton(panel, At(side, 471, 30, 91, 91), Mark.Help, Help);
-            Progress(At(side, 43, 162, 379, 18));
-            panel.Label($"{board.PackedCount} / {Room.pieces.Length}", At(side, 419, 142, 141, 52), 31, Ink, Face.Bold);
+            Progress(At(side, 43, 162, 322, 18));
+            panel.Label($"{board.PackedCount} / {board.Pieces.Length}", At(side, 372, 142, 200, 52), 31, Ink, Face.Bold);
             DrawRequest(0);
             DrawRequest(1);
             panel.Picture("basket", At(side, 181, 697, 64, 64));
             panel.Label("Basket", At(side, 254, 702, 194, 56), 35, Ink, Face.Bold, TextAnchor.MiddleLeft);
-            DrawBasket(side.center.x, side.y + 836, 137);
+            DrawBasket(side.center.x, side.y + 836, 99);
             Rect chat = At(side, 32, 936, 526, 132);
             panel.Shape(chat, Sand, 37);
             panel.Picture("fig", At(chat, -5, -2, 135, 135), angle: -5);
@@ -215,10 +211,18 @@ namespace Tidywick
 
         void DrawBars()
         {
+            if (top >= 99)
+            {
+                var strip = new Rect(left + 45, top - 79, 910, 63);
+                panel.Icon(Mark.Book, At(strip, 0, 7, 48, 48), Teal);
+                panel.Label(Room.chapter.name, At(strip, 65, 0, 525, 63), 33, Teal, Face.Bold, TextAnchor.MiddleLeft);
+                panel.Label($"Room {save.current + 1} of {island.rooms.Length}", At(strip, 581, 0, 329, 63), 32, Muted, Face.Bold, TextAnchor.MiddleRight);
+                Register(strip, OpenRooms);
+            }
             RoundButton(panel, new Rect(left + 20, top, 91, 91), Mark.Menu, OpenMenu);
-            panel.Label(Room.name, new Rect(left + 132, top - 4, 415, 96), 46, Ink, Face.Title, TextAnchor.MiddleLeft);
-            Progress(new Rect(left + 533, top + 37, 219, 20));
-            panel.Label($"{board.PackedCount} / {Room.pieces.Length}", new Rect(left + 751, top, 130, 92), 35, Ink, Face.Bold);
+            panel.Label(Room.name, new Rect(left + 132, top - 4, 405, 96), Room.name.Length > 13 ? 36 : 45, Ink, Face.Title, TextAnchor.MiddleLeft);
+            Progress(new Rect(left + 533, top + 37, 148, 20));
+            panel.Label($"{board.PackedCount} / {board.Pieces.Length}", new Rect(left + 684, top, 199, 92), 33, Ink, Face.Bold);
             RoundButton(panel, new Rect(left + 890, top, 91, 91), Mark.Help, Help);
             DrawRequest(0);
             DrawRequest(1);
@@ -227,11 +231,22 @@ namespace Tidywick
             panel.Picture("fig", new Rect(left + 35, footer - 13, 113, 113), angle: -7);
             panel.Label(Guidance(), new Rect(left + 161, footer + 1, 808, 89), 35, Ink, Face.Body);
             Register(new Rect(left, footer, 1000, 92), () => Hint());
-            DrawBasket(left + 500, footer + 191, 143);
-            RoundButton(panel, Box(left + 128, footer + 172, 116), Mark.Undo, Undo, true, !board.CanUndo);
-            panel.Label("Undo", new Rect(left + 28, footer + 237, 200, 48), 32, Ink, Face.Bold);
-            RoundButton(panel, Box(left + 872, footer + 172, 116), Mark.Hint, () => Hint(), false);
-            panel.Label("Hint", new Rect(left + 772, footer + 237, 200, 48), 32, Ink, Face.Bold);
+            DrawBasket(left + 500, footer + 191, 118);
+            RoundButton(panel, Box(left + 87, footer + 172, 116), Mark.Undo, Undo, true, !board.CanUndo);
+            panel.Label("Undo", new Rect(left - 13, footer + 237, 200, 48), 32, Ink, Face.Bold);
+            RoundButton(panel, Box(left + 913, footer + 172, 116), Mark.Hint, () => Hint(), false);
+            panel.Label("Hint", new Rect(left + 813, footer + 237, 200, 48), 32, Ink, Face.Bold);
+            if (top >= 99)
+            {
+                var progress = new Rect(left + 216, footer + 290, 568, 75);
+                for (int i = 0; i < Island.ChapterSize; i++)
+                {
+                    var star = Box(progress.center.x + (i - 2.5f) * 75, progress.center.y, 59);
+                    if (save.pages[ChapterStart + i].found) panel.Picture("star", star);
+                    else panel.Icon(Mark.Star, Inside(star, 43), ChapterStart + i == save.current ? Coral : C(0xC7A974));
+                }
+                Register(progress, OpenRooms);
+            }
         }
 
         void OpenMenu() => Show(Sheet.Menu);

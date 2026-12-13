@@ -24,7 +24,9 @@ namespace Tidywick
             music.loop = true;
             music.clip = Clip("harbor");
             music.volume = .34f;
-            Sync();
+            foreach (var name in new[] { "click", "pocket", "soft", "pack", "packed" }) Clip(name);
+            foreach (var room in island.rooms) Clip("star" + room.pitch);
+            host.StartCoroutine(LoadMusic());
         }
 
         AudioClip Clip(string name)
@@ -33,17 +35,32 @@ namespace Tidywick
             return clip;
         }
 
+        IEnumerator LoadMusic()
+        {
+            while (music.clip.loadState == AudioDataLoadState.Loading) yield return null;
+            Sync();
+        }
+
         public void Sync()
         {
             if (prefs.quiet) music.Stop();
             else Wake();
         }
 
-        public void Wake() { if (!prefs.quiet && !music.isPlaying) music.Play(); }
+        public void Wake() { if (!prefs.quiet && music.clip.loadState == AudioDataLoadState.Loaded && !music.isPlaying) music.Play(); }
 
         void Sound(string name, float gain = 1)
         {
-            if (!prefs.silent) sfx.PlayOneShot(Clip(name), gain);
+            if (prefs.silent) return;
+            var clip = Clip(name);
+            if (clip.loadState == AudioDataLoadState.Loaded) sfx.PlayOneShot(clip, gain);
+            else host.StartCoroutine(PlayWhenReady(clip, gain));
+        }
+
+        IEnumerator PlayWhenReady(AudioClip clip, float gain)
+        {
+            while (clip.loadState == AudioDataLoadState.Loading) yield return null;
+            if (!prefs.silent && clip.loadState == AudioDataLoadState.Loaded) sfx.PlayOneShot(clip, gain);
         }
 
         public void Click() { Wake(); Sound("click", .6f); }
@@ -52,18 +69,24 @@ namespace Tidywick
         public void Pack(bool complete, int count) => Sound(complete ? "packed" : "pack", count % 2 == 0 ? .9f : 1);
         public void Arrive(int index) => Sound("star" + island.rooms[index].pitch, .76f);
 
-        public void Song(int notes)
+        public void StopSong()
         {
             if (phrase != null) host.StopCoroutine(phrase);
-            phrase = host.StartCoroutine(Ring(notes));
+            phrase = null;
         }
 
-        IEnumerator Ring(int notes)
+        public void Song(int first, int notes)
+        {
+            StopSong();
+            if (!prefs.silent) phrase = host.StartCoroutine(Ring(first, notes));
+        }
+
+        IEnumerator Ring(int first, int notes)
         {
             for (int i = 0; i < notes; i++)
             {
-                Arrive(i);
-                yield return new WaitForSecondsRealtime(i == 2 ? .56f : .37f);
+                Arrive(first + i);
+                yield return new WaitForSecondsRealtime(i % 6 == 5 ? .94f : i % 6 == 2 ? .56f : .37f);
             }
             phrase = null;
         }

@@ -23,7 +23,7 @@ namespace Tidywick
         readonly List<Text> labels = new List<Text>();
         int nPapers, nImages, nLabels;
         static readonly Dictionary<string, Texture2D> Textures = new Dictionary<string, Texture2D>();
-        static readonly string[] Atlases = { "shore", "gardenItems", "loftItems", "chartItems" };
+        public static Texture2D Sheet { get; private set; }
         static readonly Font[] Fonts = new Font[3];
 
         public CanvasKit(Transform parent, string name, bool clip = false)
@@ -38,7 +38,19 @@ namespace Tidywick
         {
             if (Textures.TryGetValue(name, out var texture) && texture) return texture;
             texture = Resources.Load<Texture2D>("Art/" + name);
-            if (!texture) throw new InvalidOperationException("Missing artwork: " + name);
+            if (!texture)
+            {
+                // Keeping photographic-size art as JPEG bytes avoids a full
+                // uncompressed RGB texture in the initial Web download.
+                var source = Resources.Load<TextAsset>("Art/" + name);
+                if (!source) throw new InvalidOperationException("Missing artwork: " + name);
+                texture = new Texture2D(2, 2, TextureFormat.RGB24, true)
+                {
+                    name = name, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp
+                };
+                if (!texture.LoadImage(source.bytes, true)) throw new InvalidOperationException("Bad image: " + name);
+                Resources.UnloadAsset(source);
+            }
             Textures[name] = texture;
             return texture;
         }
@@ -127,12 +139,27 @@ namespace Tidywick
             return image;
         }
 
+        public RawImage RoomPicture(Texture2D texture, Rect rect)
+        {
+            var image = Take(images, ref nImages, rect);
+            image.texture = texture;
+            image.uvRect = new Rect(0, 0, 1, 1);
+            image.color = Color.white;
+            return image;
+        }
+
         public RawImage Cover(string name, Rect rect, float focusX = .5f, float focusY = .5f)
         {
-            var texture = Art(name);
+            return Cover(Art(name), rect, focusX, focusY);
+        }
+
+        public RawImage Cover(Texture2D texture, Rect rect, float focusX = .5f, float focusY = .5f)
+        {
             float ratio = (rect.width / rect.height) / ((float)texture.width / texture.height);
             float w = Mathf.Min(1, ratio), h = Mathf.Min(1, 1 / ratio);
-            return Picture(name, rect, uv: new Rect((1 - w) * focusX, (1 - h) * (1 - focusY), w, h));
+            var image = RoomPicture(texture, rect);
+            image.uvRect = new Rect((1 - w) * focusX, (1 - h) * (1 - focusY), w, h);
+            return image;
         }
 
         static Rect Cell(int icon, int n) => new Rect(icon % n / (float)n, 1f - (icon / n + 1f) / n, 1f / n, 1f / n);
@@ -140,15 +167,65 @@ namespace Tidywick
         public RawImage Icon(Mark mark, Rect bounds, Color tint, float angle = 0) =>
             Picture("controls", bounds, tint, angle, Cell((int)mark, 5));
 
-        public RawImage Item(int icon, Rect rect, float angle = 0, Color? tint = null) =>
-            Picture(Atlases[icon / 16], rect, tint, angle, Cell(icon % 16, 4));
+        public static Rect ItemCell(int icon)
+        {
+            // Each chapter atlas is composed of four 4x4 sheets.
+            int quadrant = icon / 16;
+            int column = (quadrant % 2) * 4 + icon % 4;
+            int row = (quadrant / 2) * 4 + icon % 16 / 4;
+            return Cell(row * 8 + column, 8);
+        }
+
+        public static void UseSheet(Texture2D texture)
+        {
+            if (Sheet && Sheet != texture) UnityEngine.Object.Destroy(Sheet);
+            Sheet = texture;
+        }
+
+        public RawImage Item(int icon, Rect rect, float angle = 0, Color? tint = null)
+        {
+            var result = Take(images, ref nImages, rect, angle);
+            result.texture = Sheet;
+            result.uvRect = ItemCell(icon);
+            result.color = tint ?? Color.white;
+            return result;
+        }
+
+        public static int HitPiece(Board board, Vector2 point, float zoom)
+        {
+            int nearest = -1;
+            float distance = 54 / zoom;
+            // Resolve alpha-accurate hits front to back, then allow a small
+            // finger tolerance only where no actual pixel was touched.
+            for (int j = board.DrawOrder.Length - 1; j >= 0; j--)
+            {
+                int id = board.DrawOrder[j];
+                if (!board.Visible(id)) continue;
+                Piece p = board.Pieces[id];
+                Vector2 offset = point - new Vector2(p.x, p.y);
+                if (offset.sqrMagnitude > p.size * p.size * .66f) continue;
+                float angle = -p.tilt * Mathf.Deg2Rad;
+                float cs = Mathf.Cos(angle), sn = Mathf.Sin(angle);
+                Vector2 sample = new Vector2(offset.x * cs - offset.y * sn, offset.x * sn + offset.y * cs);
+                // Center taps on a hollow ring or an open handle should lift
+                // the exposed object, even if the pixel inside is transparent.
+                if (offset.sqrMagnitude < p.size * p.size * .045f && board.Cover(id) < 0) return id;
+                if (HitItem(p.icon, sample / p.size + new Vector2(.5f, .5f))) return id;
+                if (offset.magnitude < distance && board.Cover(id) < 0)
+                {
+                    nearest = id;
+                    distance = offset.magnitude;
+                }
+            }
+            return nearest;
+        }
 
         // Ignore transparent corners and holes when several sprites overlap.
         public static bool HitItem(int icon, Vector2 uv)
         {
             if (uv.x < 0 || uv.y < 0 || uv.x >= 1 || uv.y >= 1) return false;
-            Rect cell = Cell(icon % 16, 4);
-            var tex = Art(Atlases[icon / 16]);
+            Rect cell = ItemCell(icon);
+            var tex = Sheet;
             var sample = tex.GetPixelBilinear(cell.x + cell.width * uv.x, cell.y + cell.height * (1 - uv.y));
             return sample.a > .29f;
         }

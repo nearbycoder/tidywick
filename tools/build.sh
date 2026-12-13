@@ -6,6 +6,7 @@ extra=()
 case "$job" in
   setup) method=BuildGame.Setup ;;
   test) method=Checks.Run ;;
+  touch) method=TouchChecks.Run ;;
   web) target=WebGL ;;
   mac) target=OSXUniversal ;;
   linux) target=Linux64 ;;
@@ -14,7 +15,7 @@ case "$job" in
   bundle) target=Android; extra+=(-tidyBundle) ;;
   ios) target=iOS ;;
   simulator) target=iOS; extra+=(-tidySimulator) ;;
-  *) echo 'Use test, setup, web, mac, windows, linux, android, bundle, ios or simulator.' >&2; exit 2 ;;
+  *) echo 'Use test, touch, setup, web, mac, windows, linux, android, bundle, ios or simulator.' >&2; exit 2 ;;
 esac
 if [ -n "${target:-}" ]; then
   extra+=(-buildTarget "$target")
@@ -26,4 +27,4 @@ if ! tools/unity.sh -logFile "$log" -executeMethod "Tidywick.Editor.$method" ${e
    tail -25 "$log"
    exit 1
 fi
-grep -E 'TIDYWICK PASS|TIDYWICK BUILT|Exiting batchmode' "$log"
+grep -E 'TIDYWICK TOUCH PASS|TIDYWICK PASS|TIDYWICK BUILT|Exiting batchmode' "$log"

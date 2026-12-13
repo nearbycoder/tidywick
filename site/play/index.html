@@ -11,6 +11,7 @@
     *{box-sizing:border-box}body{margin:0;background:#135551;color:#144e52;font:900 18px/1.45 Nunito,system-ui;overflow:hidden}
     #game{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
     canvas{width:100%;height:100%;display:block;border:0;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+    #room-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     #loading{position:fixed;inset:0;background:#fff7df url('../images/hero.webp') center/cover no-repeat;display:grid;align-content:center;justify-items:center;gap:1rem;transition:opacity .28s}
     #loading::before{content:"";position:absolute;inset:0;background:#fcf8e9df;backdrop-filter:blur(14px)}
     #loading>*{position:relative}#loading img{width:clamp(100px,16vmin,158px);animation:sway 2s infinite ease-in-out}
@@ -25,6 +26,7 @@
 <body>
   <main id="game">
     <canvas id="unity" tabindex="0" aria-label="Tidywick. Tap objects from either list. Use H for a hint, U to undo, Tab and Enter to select, Escape for the menu."></canvas>
+    <div id="room-status" role="status" aria-atomic="true"></div>
   </main>
   <div id="loading">
     <img src="../images/fig.webp" width="148" alt="">

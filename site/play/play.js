@@ -38,6 +38,12 @@ loader.onload = async () => {
       fill.style.width = Math.max(3, Math.round(100 * progress)) + '%'
       if (progress > .87) statusLine.textContent = 'Waking up Fig…'
     })
+    const address = new URL(location.href)
+    if (address.searchParams.has("chapter")) {
+      address.searchParams.delete("chapter")
+      address.searchParams.set("play", "1")
+      history.replaceState(null, "", address)
+    }
     canvas.focus()
     loading.classList.add('ready')
     setTimeout(() => { loading.hidden = true }, 350)

@@ -8,7 +8,8 @@ namespace Tidywick
     {
         public string key;
         public bool found;
-        public bool entered;
+        public bool entered, replaying;
+        public bool Solved => found && !replaying;
         public int[] moves;
     }
 
@@ -20,7 +21,7 @@ namespace Tidywick
         const string SaveKey = "tidywick.journal.v1";
         public int version;
         public int current;
-        public bool quiet, silent, still, finished;
+        public bool quiet, silent, still, atEnding;
         public Page[] pages;
 
         public int Stars
@@ -33,8 +34,39 @@ namespace Tidywick
             }
         }
 
+        public int ChapterStars(int chapter)
+        {
+            int count = 0;
+            int start = chapter * Island.ChapterSize;
+            for (int i = start; i < start + Island.ChapterSize; ++i)
+                if (pages[i].found) count++;
+            return count;
+        }
+
+        // Chapters are independent. Within a chapter, lead the player to
+        // unfinished work, including a replay started on a previous visit.
+        public int ResumeIndex(int chapter)
+        {
+            int start = chapter * Island.ChapterSize;
+            int last = start + Island.ChapterSize - 1;
+            if (current >= start && current <= last && !pages[current].Solved) return current;
+            for (int i = start; i < last; ++i) if (!pages[i].Solved) return i;
+            return last;
+        }
+
+        public int NextChapter(int after)
+        {
+            int count = pages.Length / Island.ChapterSize;
+            for (int i = 1; i <= count; i++)
+            {
+                int chapter = (after + i) % count;
+                if (ChapterStars(chapter) < Island.ChapterSize) return chapter;
+            }
+            return -1;
+        }
+
         public bool CanVisit(int index) =>
-            index >= 0 && index < pages.Length && (index == 0 || pages[index - 1].found);
+            index >= 0 && index < pages.Length && (index % Island.ChapterSize == 0 || pages[index - 1].found);
 
         public static Journal Read(Island island)
         {
@@ -70,12 +102,14 @@ namespace Tidywick
                 {
                     key = room.key,
                     found = previous?.found == true && journal.CanVisit(i),
-                    entered = previous?.entered == true,
-                    moves = saved?.version == island.version ? Board.Restore(room, previous?.moves).Save() : Array.Empty<int>()
+                    entered = previous?.entered == true || previous?.found == true,
+                    replaying = previous?.replaying == true && saved.version == island.version,
+                    moves = saved?.version == island.version && previous?.moves != null ? previous.moves : Array.Empty<int>()
                 };
             }
             journal.current = journal.CanVisit(saved?.current ?? 0) ? saved?.current ?? 0 : 0;
-            journal.finished = saved?.finished == true && journal.Stars == journal.pages.Length;
+            journal.atEnding = saved?.atEnding == true &&
+                journal.ChapterStars(journal.current / Island.ChapterSize) == Island.ChapterSize;
             return journal;
         }
 

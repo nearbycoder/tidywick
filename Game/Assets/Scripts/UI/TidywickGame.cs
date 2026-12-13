@@ -10,7 +10,7 @@ namespace Tidywick
     public sealed partial class TidywickGame : MonoBehaviour
     {
         enum View { Cover, Game, Finale }
-        enum Sheet { None, Intro, Menu, How, Rooms, Restart, Found, Memory }
+        enum Sheet { None, Intro, Menu, How, Rooms, Chapters, Restart, Found, Memory }
 
         Island island;
         Journal save;
@@ -21,9 +21,12 @@ namespace Tidywick
         View view;
         Sheet sheet;
         Sheet returnTo;
-        int memory;
+        int memory, browseChapter;
+        int CurrentChapter => save.current / Island.ChapterSize;
+        int ChapterStart => CurrentChapter * Island.ChapterSize;
         Canvas canvas;
         CanvasKit table, clip, scene, panel, modal, effects;
+        PileSurface pile;
         Vector2 pan;
         float zoom = 1, width, height, left, top;
         Rect safe, full, roomRect;
@@ -63,13 +66,27 @@ namespace Tidywick
             table = new CanvasKit(safeArea.root, "Table");
             clip = new CanvasKit(safeArea.root, "Room viewport", true);
             scene = new CanvasKit(clip.root, "Objects");
+            pile = new GameObject("Pile", typeof(RectTransform), typeof(CanvasRenderer), typeof(PileSurface)).GetComponent<PileSurface>();
+            pile.transform.SetParent(scene.root, false);
+            pile.raycastTarget = false;
+            Stretch(pile.rectTransform);
             panel = new CanvasKit(safeArea.root, "Packing list");
             modal = new CanvasKit(safeArea.root, "Journal");
             effects = new CanvasKit(safeArea.root, "Feedback");
             Layout();
 #if UNITY_WEBGL && !UNITY_EDITOR
             // The site already showed the title and its Play button.
-            if (Application.absoluteURL.Contains("play=1")) Continue();
+            int initial = -1;
+            bool play = false;
+            foreach (string part in Application.absoluteURL.Split('?', '&', '#'))
+            {
+                if (part == "play=1") play = true;
+                if (part.StartsWith("chapter=", StringComparison.Ordinal) &&
+                    int.TryParse(part.Substring(8), out int n) && n > 0 && n <= island.chapters.Length)
+                    initial = n - 1;
+            }
+            if (initial >= 0) StartChapter(initial);
+            else if (play) Continue();
 #endif
             Draw();
         }
@@ -106,6 +123,7 @@ namespace Tidywick
             if (message != null && Time.unscaledTime >= messageEnd) { message = null; dirty = true; }
             if (suggested != -1 && Time.unscaledTime > suggestedUntil) { suggested = -1; dirty = true; }
             if (dirty) Draw();
+            if (loading) return;
             ReadInput();
             if (dirty) Draw();
             Animate();
@@ -126,8 +144,12 @@ namespace Tidywick
                 targets.Clear();
                 DrawSheet();
             }
+            if (loading || loadFailed) DrawLoad();
             if (unsaved) modal.Label("Progress is only available this session", new Rect(0, height - 50, width, 45), 26, White, Face.Bold);
             scene.End(); panel.End(); table.End(); modal.End();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            Announce();
+#endif
         }
 
         void Show(Sheet next)
@@ -150,28 +172,42 @@ namespace Tidywick
 
         void Continue()
         {
-            if (save.finished && Current.found && Current.moves.Length == 0)
-            {
-                StartView(View.Finale);
-                score.Song(island.rooms.Length);
-            }
+            if (save.atEnding) ShowEnding(CurrentChapter);
             else Visit(save.current);
+        }
+
+        void StartChapter(int index)
+        {
+            int room = save.ResumeIndex(index);
+            if (save.pages[room].Solved) ShowEnding(index);
+            else Visit(room);
         }
 
         void Visit(int index, bool replay = false)
         {
             if (!save.CanVisit(index)) return;
+            Prepare(index, replay);
+        }
+
+        void Enter(int index, bool replay)
+        {
+            score.StopSong();
             save.current = index;
+            save.atEnding = false;
             var page = Current;
-            if (replay) page.moves = Array.Empty<int>();
-            board = Board.Restore(island.rooms[index], page.moves);
+            if (replay)
+            {
+                page.moves = Array.Empty<int>();
+                page.replaying = page.found;
+            }
+            board = page.Solved ? Board.Completed(island.rooms[index]) : Board.Restore(island.rooms[index], page.moves);
             StartView(View.Game);
             if (!page.entered)
             {
                 Show(Sheet.Intro);
                 score.Arrive(index);
             }
-            else if (page.found && !replay && page.moves.Length == 0) Show(Sheet.Found);
+            else if (page.Solved) Show(Sheet.Found);
             Persist();
         }
 
@@ -184,7 +220,7 @@ namespace Tidywick
 
         void Persist()
         {
-            if (view == View.Game && board != null) Current.moves = board.Clear && Current.found ? Array.Empty<int>() : board.Save();
+            if (view == View.Game && board != null) Current.moves = Current.Solved ? Array.Empty<int>() : board.Save();
             unsaved = !save.Write();
         }
 
@@ -192,8 +228,9 @@ namespace Tidywick
         {
             if (view != View.Game || !board.Clear || sheet != Sheet.None) return;
             Current.found = true;
+            Current.replaying = false;
             Current.moves = Array.Empty<int>();
-            score.Song(save.current + 1);
+            score.Song(ChapterStart, save.current % Island.ChapterSize + 1);
             Show(Sheet.Found);
             ClearMessage();
             Persist();
@@ -201,14 +238,21 @@ namespace Tidywick
 
         void Advance()
         {
-            if (save.current + 1 < island.rooms.Length) Visit(save.current + 1);
-            else
-            {
-                save.finished = true;
-                StartView(View.Finale);
-                score.Song(island.rooms.Length);
-                Persist();
-            }
+            if ((save.current + 1) % Island.ChapterSize == 0) ShowEnding(CurrentChapter);
+            else Visit(save.current + 1);
+        }
+
+        void ShowEnding(int chapter)
+        {
+            if (loading || save.ChapterStars(chapter) != Island.ChapterSize) return;
+            StartCoroutine(LoadEnding(chapter));
+        }
+
+        void PlayNextChapter()
+        {
+            int next = save.NextChapter(CurrentChapter);
+            if (next >= 0) StartChapter(next);
+            else { OpenRooms(); Show(Sheet.Chapters); }
         }
 
         void Say(string words, float seconds = 3.2f)
@@ -229,17 +273,19 @@ namespace Tidywick
         {
             if (board.Clear) { ResetZoom(); Say("Tap the singing star!"); return; }
             if (id < 0) id = board.Hint();
-            bool covered = board.Blockers(id) != 0;
-            while (board.Blockers(id) != 0)
+            bool covered = board.Cover(id) >= 0;
+            while (board.Cover(id) >= 0) id = board.Cover(id);
+            if (board.State.Empty < 0 && board.Visible(id) && !board.IsOpen(id))
             {
-                int mask = board.Blockers(id);
-                for (int i = 0; i < Room.pieces.Length; i++)
-                    if ((mask & (1 << i)) != 0) { id = i; break; }
+                // A picture clue may lead to a future object. If there is
+                // no space, show a legal step instead of a blocked pickup.
+                id = board.Hint();
+                covered = false;
             }
             suggested = id;
             suggestedUntil = Time.unscaledTime + 5;
-            var piece = Room.pieces[id];
-            string name = island.items[piece.icon].ToLowerInvariant();
+            var piece = board.Pieces[id];
+            string name = Room.chapter.items[piece.icon].ToLowerInvariant();
             if (board.State.SlotOf(id) >= 0) Say("Put the " + name + " back for space.", 5);
             else
             {
@@ -274,16 +320,16 @@ namespace Tidywick
             }
             else
             {
-                if (destinations.TryGetValue(id, out Rect goal)) Fly(id, start, goal);
+                if (destinations.TryGetValue(board.Pieces[id].goal, out Rect goal)) Fly(id, start, goal);
                 bool done = oldA != board.RequestAt(0) || oldB != board.RequestAt(1);
                 score.Pack(done, board.PackedCount);
-                if (done && !board.Clear) Say(Room.requests[id / 3].name + " packed!", 1.9f);
+                if (done && !board.Clear) Say(Room.requests[board.Pieces[id].Request].name + " packed!", 1.9f);
                 for (int s = 0; s < slots.Length; s++)
                 {
                     int other = before.Slot(s);
                     if (other < 0 || !board.IsPacked(other)) continue;
-                    int card = board.RequestAt(0) == other / 3 ? 0 : 1;
-                    Fly(other, slots[s], CardItem(card, other % 3), .09f);
+                    int card = board.RequestAt(0) == board.Pieces[other].Request ? 0 : 1;
+                    Fly(other, slots[s], CardItem(card, board.Pieces[other].goal % 3), .09f);
                 }
                 if (board.Clear) { ResetZoom(); ClearMessage(); score.Arrive(save.current); }
             }

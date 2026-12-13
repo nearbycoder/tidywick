@@ -5,114 +5,139 @@ namespace Tidywick
 {
     public enum Move { Packed, Stashed, Returned, Covered, Full, Invalid }
 
-    // The entire mutable puzzle fits in four integers. Empty slots use zero.
-    // A snapshot also includes the effects of automatic transfers between sets.
-    public struct Position
+    // Snapshots include automatic transfers and the quantity progress for
+    // every card. The room geometry is immutable and shared by all snapshots.
+    public sealed class Position
     {
-        public int packed;
-        int left, middle, right;
+        const byte Floor = 0, Packed = 1, Pocket = 2;
+        readonly byte[] locations;
+        readonly int[] slots, counts;
+        public int PackedCount { get; private set; }
+        public int Slot(int index) => slots[index];
+        public int SlotOf(int id) => locations[id] - Pocket;
+        public int Empty => Array.IndexOf(slots, -1);
+        public bool HasItems => Array.Exists(slots, item => item >= 0);
+        public bool IsPacked(int id) => locations[id] == Packed;
+        public bool Visible(int id) => locations[id] == Floor;
+        public int Count(int goal) => counts[goal];
 
-        public int Slot(int index) => (index == 0 ? left : index == 1 ? middle : right) - 1;
-        public int Pocket => Bit(left) | Bit(middle) | Bit(right);
-        public int Empty => left == 0 ? 0 : middle == 0 ? 1 : right == 0 ? 2 : -1;
-        static int Bit(int slot) => slot == 0 ? 0 : 1 << (slot - 1);
-
-        public int SlotOf(int id) => left == id + 1 ? 0 : middle == id + 1 ? 1 : right == id + 1 ? 2 : -1;
-        public void Store(int index, int id)
+        public Position(int items, int goals)
         {
-            if (index == 0) left = id + 1;
-            else if (index == 1) middle = id + 1;
-            else right = id + 1;
+            locations = new byte[items];
+            counts = new int[goals];
+            slots = new int[Board.Capacity];
+            for (int i = 0; i < slots.Length; i++) slots[i] = -1;
+        }
+
+        public Position(Position previous)
+        {
+            locations = (byte[])previous.locations.Clone();
+            counts = (int[])previous.counts.Clone();
+            slots = (int[])previous.slots.Clone();
+            PackedCount = previous.PackedCount;
+        }
+
+        public void Return(int id)
+        {
+            slots[SlotOf(id)] = -1;
+            locations[id] = Floor;
+        }
+
+        public void Stash(int id)
+        {
+            int slot = Empty;
+            locations[id] = (byte)(Pocket + slot);
+            slots[slot] = id;
+        }
+
+        public void Pack(int id, int goal)
+        {
+            if (SlotOf(id) >= 0) Return(id);
+            locations[id] = Packed;
+            counts[goal]++;
+            PackedCount++;
+        }
+
+        public bool Same(Position other)
+        {
+            if (other.PackedCount != PackedCount || other.locations.Length != locations.Length) return false;
+            for (int i = 0; i < locations.Length; i++) if (other.locations[i] != locations[i]) return false;
+            for (int i = 0; i < counts.Length; i++) if (other.counts[i] != counts[i]) return false;
+            return true;
         }
     }
 
     public sealed class Board
     {
-        public const int Capacity = 3;
+        public const int Capacity = 5;
         public readonly Room Room;
+        public readonly Piece[] Pieces;
+        public readonly int[] DrawOrder;
         public Position State { get; private set; }
         readonly List<int> actions = new List<int>();
         readonly Stack<Position> history = new Stack<Position>();
 
-        public Board(Room room) { Room = room; }
-
-        public bool Clear => State.packed == Room.All;
-        public bool CanUndo => history.Count != 0;
-        public int Remaining => Room.All & ~(State.packed | State.Pocket);
-        public int PackedCount => Count(State.packed);
-        public bool IsPacked(int id) => (State.packed & (1 << id)) != 0;
-        public bool IsOpen(int id) => (OpenMask(State) & (1 << id)) != 0;
-        public int Blockers(int id) => Room.pieces[id].above & Remaining;
-
-        public static int Count(int mask)
+        public Board(Room room, Scatter layout = null)
         {
-            int count = 0;
-            while (mask != 0) { mask &= mask - 1; count++; }
-            return count;
+            Room = room;
+            var map = layout ?? new Scatter(room);
+            Pieces = map.pieces;
+            DrawOrder = map.drawOrder;
+            State = new Position(Pieces.Length, room.icons.Length);
         }
 
-        public static int SetMask(int q) => 7 << (3 * q);
+        public bool Clear => PackedCount == Pieces.Length;
+        public bool CanUndo => history.Count != 0;
+        public int PackedCount => State.PackedCount;
+        public bool IsPacked(int id) => State.IsPacked(id);
+        public bool Visible(int id) => State.Visible(id);
+        public bool IsOpen(int id) => Pieces[id].Request == RequestAt(0) || Pieces[id].Request == RequestAt(1);
+        public bool GoalDone(int goal) => State.Count(goal) == Room.quantities[goal];
 
-        public int RequestAt(int index) => RequestAt(State, index);
+        public int Cover(int id)
+        {
+            foreach (int other in Pieces[id].above) if (Visible(other)) return other;
+            return -1;
+        }
 
-        int RequestAt(Position position, int index)
+        public int RequestAt(int index)
         {
             for (int q = 0; q < Room.requests.Length; q++)
             {
-                int mask = SetMask(q);
-                if ((position.packed & mask) != mask && index-- == 0) return q;
+                if (GoalDone(q * 3) && GoalDone(q * 3 + 1) && GoalDone(q * 3 + 2)) continue;
+                if (index-- == 0) return q;
             }
             return -1;
         }
 
-        int OpenMask(Position position)
-        {
-            int a = RequestAt(position, 0), b = RequestAt(position, 1);
-            return (a < 0 ? 0 : SetMask(a)) | (b < 0 ? 0 : SetMask(b));
-        }
-
-        // A tap on a basket item returns it to its exact place in the room.
-        // Blocked taps and full-basket mistakes never enter the undo history.
         public Move Tap(int id)
         {
-            if (id < 0 || id >= Room.pieces.Length || IsPacked(id)) return Move.Invalid;
-            var next = State;
-            int slot = next.SlotOf(id);
-            Move result;
-            if (slot >= 0)
-            {
-                next.Store(slot, -1);
-                result = Move.Returned;
-            }
-            else if (Blockers(id) != 0) return Move.Covered;
-            else if (IsOpen(id))
-            {
-                next.packed |= 1 << id;
-                // Completing a request may open another that is already in
-                // the basket. Repeat for that case as well.
-                while (true)
-                {
-                    int transfer = OpenMask(next) & next.Pocket;
-                    if (transfer == 0) break;
-                    next.packed |= transfer;
-                    for (int i = 0; i < Capacity; i++)
-                    {
-                        int item = next.Slot(i);
-                        if (item >= 0 && (transfer & (1 << item)) != 0) next.Store(i, -1);
-                    }
-                }
-                result = Move.Packed;
-            }
-            else
-            {
-                if (next.Empty < 0) return Move.Full;
-                next.Store(next.Empty, id);
-                result = Move.Stashed;
-            }
+            if (id < 0 || id >= Pieces.Length || IsPacked(id)) return Move.Invalid;
+            bool returning = State.SlotOf(id) >= 0;
+            if (!returning && Cover(id) != -1) return Move.Covered;
+            bool open = IsOpen(id);
+            if (!returning && !open && State.Empty < 0) return Move.Full;
             history.Push(State);
             actions.Add(id);
-            State = next;
-            return result;
+            State = new Position(State);
+            if (returning) { State.Return(id); return Move.Returned; }
+            if (!open) { State.Stash(id); return Move.Stashed; }
+
+            State.Pack(id, Pieces[id].goal);
+            // A transfer can itself reveal another order.
+            bool again;
+            do
+            {
+                again = false;
+                for (int i = 0; i < Capacity; i++)
+                {
+                    int stored = State.Slot(i);
+                    if (stored < 0 || !IsOpen(stored)) continue;
+                    State.Pack(stored, Pieces[stored].goal);
+                    again = true;
+                }
+            } while (again);
+            return Move.Packed;
         }
 
         public int Undo()
@@ -124,41 +149,64 @@ namespace Tidywick
             return id;
         }
 
-        // First claim a free match. If none remain, dedicate the basket
-        // to the oldest open set. Only return items that cannot help it.
+        public int Locate(int goal)
+        {
+            int candidate = -1;
+            for (int i = DrawOrder.Length - 1; i >= 0; i--)
+            {
+                int id = DrawOrder[i];
+                if (!Visible(id) || Pieces[id].goal != goal) continue;
+                if (Cover(id) < 0) return id;
+                if (candidate < 0) candidate = id;
+            }
+            return candidate;
+        }
+
+        // Every blocker of an object in depth band q is in band q or
+        // earlier. At most four objects from future lists can cross this
+        // boundary, so returning unrelated items always frees enough space.
         public int Hint()
         {
             if (Clear) return -1;
-            int targets = OpenMask(State) & Remaining;
-            int needed = 0, oldest = SetMask(RequestAt(0));
-            for (int i = 0; i < Room.pieces.Length; i++)
+            int first = RequestAt(0), second = RequestAt(1), next = -1, other = -1;
+            for (int i = DrawOrder.Length - 1; i >= 0; i--)
             {
-                if ((targets & (1 << i)) == 0) continue;
-                if (Blockers(i) == 0) return i;
-                if ((oldest & (1 << i)) != 0) needed |= Room.pieces[i].above;
+                int id = DrawOrder[i];
+                if (!Visible(id)) continue;
+                int q = Pieces[id].Request;
+                if (q == first)
+                {
+                    if (Cover(id) < 0) return id;
+                    if (next < 0) next = id;
+                }
+                else if (q == second && other < 0 && Cover(id) < 0) other = id;
             }
+            if (other >= 0) return other;
             if (State.Empty < 0)
-            {
                 for (int s = Capacity - 1; s >= 0; s--)
-                    if ((needed & (1 << State.Slot(s))) == 0) return State.Slot(s);
-            }
-            for (int i = 0; i < Room.pieces.Length; i++)
-                if ((needed & Remaining & (1 << i)) != 0 && Blockers(i) == 0) return i;
-
-            throw new InvalidOperationException("Check the blocker budget in " + Room.name);
+                    if (Pieces[State.Slot(s)].band > first) return State.Slot(s);
+            while (Cover(next) >= 0) next = Cover(next);
+            return next;
         }
 
         public int[] Save() => actions.ToArray();
 
-        public static Board Restore(Room room, int[] moves)
+        public static Board Completed(Room room)
         {
             var board = new Board(room);
-            if (moves == null || moves.Length > 32768) return board;
+            for (int id = 0; id < board.Pieces.Length; id++) board.State.Pack(id, board.Pieces[id].goal);
+            return board;
+        }
+
+        public static Board Restore(Room room, int[] moves, Scatter layout = null)
+        {
+            var board = new Board(room, layout);
+            if (moves == null || moves.Length > 8192) return board;
             foreach (int id in moves)
             {
                 Move result = board.Tap(id);
                 if (result == Move.Covered || result == Move.Full || result == Move.Invalid)
-                    return new Board(room);
+                    return new Board(room, layout);
             }
             return board;
         }
