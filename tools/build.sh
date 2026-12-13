@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+job="${1:-test}"
+extra=()
+case "$job" in
+  setup) method=BuildGame.Setup ;;
+  test) method=Checks.Run ;;
+  web) target=WebGL ;;
+  mac) target=OSXUniversal ;;
+  linux) target=Linux64 ;;
+  windows) target=Win64 ;;
+  android) target=Android ;;
+  bundle) target=Android; extra+=(-tidyBundle) ;;
+  ios) target=iOS ;;
+  simulator) target=iOS; extra+=(-tidySimulator) ;;
+  *) echo 'Use test, setup, web, mac, windows, linux, android, bundle, ios or simulator.' >&2; exit 2 ;;
+esac
+if [ -n "${target:-}" ]; then
+  extra+=(-buildTarget "$target")
+  method=BuildGame.Build
+fi
+log="$PWD/.work/logs/$job.log"
+if ! tools/unity.sh -logFile "$log" -executeMethod "Tidywick.Editor.$method" ${extra[@]+"${extra[@]}"}; then
+   grep -E 'error CS|BuildFailed|Exception:|: error |[Ee]rror building' "$log" | tail -50 || true
+   tail -25 "$log"
+   exit 1
+fi
+grep -E 'TIDYWICK PASS|TIDYWICK BUILT|Exiting batchmode' "$log"

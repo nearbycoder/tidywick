@@ -1,0 +1,36 @@
+# Generated Unity state. The editor project lives under Game/.
+/Game/[Ll]ibrary/
+/Game/[Tt]emp/
+/Game/[Oo]bj/
+/Game/[Bb]uild*/
+/Game/[Ll]ogs/
+/Game/[Uu]ser[Ss]ettings/
+/Game/MemoryCaptures/
+/Game/Recordings/
+/Game/.vs/
+/Game/.idea/
+/Game/*.csproj
+/Game/*.sln*
+/Game/*.user
+/Game/*.unitypackage
+/Game/*.pidb
+/Game/*.pdb
+/Game/*_BackUpThisFolder_ButDontShipItWithYourGame
+/Game/*_BurstDebugInformation_DoNotShip
+/Game/Assets/AddressableAssetsData/*/*.bin*
+/Game/Assets/StreamingAssets/aa*
+# Local publishing, smoke tests and build products
+/.work/
+/Builds/
+/site/play/Build/
+/site/play/StreamingAssets/
+node_modules/
+*.log
+.DS_Store
+.env*
+*.mobileprovision
+*.p12
+*.keystore
+*.jks
+
+/Game/ProjectSettings/PackageManager.policy
