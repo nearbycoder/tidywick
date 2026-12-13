@@ -6,6 +6,8 @@ A cozy hidden-object sorting game about a lighthouse, a storm, and a cat called 
 
 Help Fig tidy 60 rooms in 10 seaside chapters. Each room contains 216 to 288 individually selectable objects. The campaign includes 352 object designs and 15,120 pickups. Tap any item that matches either packing list. Put other things in the five-space basket and tap them again to put them back. Clear the floor to recover a singing star. Each group of six stars plays a different tune and opens an illustrated ending. Start any chapter in the Rooms menu and return to partially finished rooms later.
 
+[Play in a browser](https://nearbycoder.github.io/tidywick/play/?play=1) · [Explore the island](https://nearbycoder.github.io/tidywick/) · [Watch gameplay](https://nearbycoder.github.io/tidywick/gameplay.mp4)
+
 ## Run the project
 
 Open **Game** in Unity Hub with **Unity 6000.3.29f1** and open [Tidywick.unity](Game/Assets/Scenes/Tidywick.unity). Press Play. The project uses the built-in 2D UI and the classic input manager. No Unity services, paid packages or account integration are required by the game.
@@ -22,6 +24,10 @@ On macOS, close the editor for this project before using the batch commands. Set
 ```
 
 Native targets are mac, windows, linux, android, bundle, ios and simulator. Install the corresponding Unity modules first. The generated players go under Builds. All builds run the checks before packaging.
+
+## GitHub Pages
+
+The site under [site](site) contains original key art, music, gameplay footage, a before-and-after slider and chapter links. After building and staging the Web player, run `./tools/publish-pages.sh` to publish the static files to the origin remote’s gh-pages branch. The script uses a temporary index and a normal fast-forward push. Configure Pages to publish the root of that branch. Unity build products stay off main.
 
 ## Test coverage
 
