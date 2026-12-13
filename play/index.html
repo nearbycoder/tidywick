@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Play Tidywick • A seaside sorting game</title>
+  <meta name="theme-color" content="#115853">
+  <link rel="icon" href="../images/icon.png">
+  <style>
+    @font-face{font-family:Nunito;src:url(../fonts/Nunito-Black.woff2) format("woff2");font-weight:900;font-display:swap}
+    *{box-sizing:border-box}body{margin:0;background:#135551;color:#144e52;font:900 18px/1.45 Nunito,system-ui;overflow:hidden}
+    #game{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+    canvas{width:100%;height:100%;display:block;border:0;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+    #room-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    #loading{position:fixed;inset:0;background:#fff7df url('../images/hero.webp') center/cover no-repeat;display:grid;align-content:center;justify-items:center;gap:1rem;transition:opacity .28s}
+    #loading::before{content:"";position:absolute;inset:0;background:#fcf8e9df;backdrop-filter:blur(14px)}
+    #loading>*{position:relative}#loading img{width:clamp(100px,16vmin,158px);animation:sway 2s infinite ease-in-out}
+    @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
+    #rail{width:min(68vw,320px);height:14px;background:#dfcfac;border-radius:30px;overflow:hidden}
+    #fill{width:3%;height:100%;background:#228478;transition:width .2s;border-radius:30px}
+    #status{max-width:85vw;text-align:center}a{color:inherit;text-underline-offset:.2em;font-size:15px}
+    #loading[hidden]{display:none}#loading.ready{opacity:0;pointer-events:none}
+    @media(prefers-reduced-motion:reduce){#loading img{animation:none}#loading,#fill{transition:none}}
+  </style>
+</head>
+<body>
+  <main id="game">
+    <canvas id="unity" tabindex="0" aria-label="Tidywick. Tap objects from either list. Use H for a hint, U to undo, Tab and Enter to select, Escape for the menu."></canvas>
+    <div id="room-status" role="status" aria-atomic="true"></div>
+  </main>
+  <div id="loading">
+    <img src="../images/fig.webp" width="148" alt="">
+    <div id="status" role="status">Getting the lighthouse ready…</div>
+    <div id="rail"><div id="fill"></div></div>
+    <a href="../">Back to Tidywick</a>
+  </div>
+  <script src="play.js"></script>
+</body>
+</html>
