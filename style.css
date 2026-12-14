@@ -227,6 +227,10 @@ details p{margin-top:.85em;max-width:66ch}
 footer{display:flex;justify-content:space-between;align-items:center;width:88%;max-width:1400px;margin:auto;padding:30px 0;font-size:17px;font-weight:900;gap:1em}
 footer a{display:inline-flex;align-items:center;gap:.5em}
 footer .ico{transform:rotate(-45deg)}
+@media(max-width:690px){
+  footer:not(.info-tail){display:grid;grid-template-columns:auto auto;row-gap:1.1em}
+  footer:not(.info-tail)>:nth-child(even){justify-self:end}
+}
 .home{font-size:29px}
 dialog{padding:0;border:0;overflow:visible;color:inherit;background:var(--paper);border-radius:20px;max-width:92vw;width:min(1160px,127vh);box-shadow:0 32px 120px #071b1b70}
 dialog video{width:100%;display:block;border-radius:inherit;cursor:pointer}
