@@ -39,6 +39,8 @@ The iOS export overrides the common project version. The separate Simulator buil
 
 ## Display and gameplay tests
 
+The build 5 layout run passed all 34 iPhone and 30 iPad configurations installed with the iOS 27.2 runtimes on the build Mac. Fourteen additional Unity canvases exercised the inner Duo display, asymmetric insets, narrow windows and older resolutions. The checks covered 78 configurations and 2,186 frames, including every full portrait size used in the store listing.
+
 On an Apple silicon Mac with iOS runtimes installed, use the isolated Simulator player. The default check covers a phone, a tablet and an exact-size open Duo canvas. The full run uses the newest available runtime for every installed iPhone and iPad model and extra layouts for older resolutions and asymmetrical safe areas.
 
 ```sh
@@ -49,7 +51,7 @@ python3 tools/qa/apple-displays.py --reuse iPhone-Duo DuoOpen DuoSpread
 
 Use `--reuse` only for an unchanged QA build. Each run creates disposable devices, installs `com.nearbycoder.tidywick.qa`, saves the images and a CSV report under `Builds/QA/Apple` and removes the devices it created. The [journey](../Game/Assets/Scripts/UI/AppleProofs.cs) checks control hit targets, both books, inspection, basket choices, seven slots, rotation, undo, six rooms, the ending and music box. It grants a test expansion locally without requesting an ad. The report distinguishes a simulator screen from a Unity canvas rendered at specified pixel dimensions and insets.
 
-Separately, the regular Simulator build was exercised with Google’s sample rewarded video on iPhone 16 Pro, iPhone Duo outer display and 13-inch iPad Pro. The checks included declining, earning the extra spaces, returning the seventh item, Undo, relaunch, restart and disabling offers. Phone and tablet tests also covered rotation. Device orientation changes in the Duo simulator left its outer window in portrait. Tests at the inner dimensions and transitions between the two layouts used a Unity render target.
+Separately, the regular Simulator build was exercised with Google’s sample rewarded video on iPhone 16 Pro, iPhone Duo outer display and 13-inch iPad Pro. The checks included declining, earning the extra spaces, returning the seventh item, Undo, relaunch, restart and disabling offers. Additional iPhone SE and iPad mini tests verified free continuation, rotation and the saved opt-out after a cold start. Device orientation changes in the Duo simulator left its outer window in portrait. Tests at the inner dimensions and transitions between the two layouts used a Unity render target.
 
 Before public release, try the signed TestFlight build on physical devices. Fold and unfold a Duo mid-room, rotate the iPad with a full basket, and relaunch with seven spaces. Also try a connection loss during ad loading, close the offer and put a spare back. Verify that the puzzle stays playable and that the reward is applied at most once.
 
