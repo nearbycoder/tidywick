@@ -57,6 +57,8 @@ Before public release, try the signed TestFlight build on physical devices. Fold
 
 The English (US) submission includes ten screenshots in each of nine iPhone and five iPad groups. The 140 files cover 27 distinct portrait pixel sizes. Each group presents a sequence of scenes. Several resolutions can share one Apple group. The submitted files were checked against App Store Connect by checksum, dimensions, processing status and position.
 
+To prepare a new set, run the full display check, install the dependencies with `npm ci --prefix tools/qa` and pass its output directory to `node tools/qa/apple-screenshots.cjs <directory>`. If a run was split across machines, pass the directories for the same build together. The script checks dimensions, format and image content, then copies the original frames and writes a SHA-256 manifest in a new candidate folder under `Builds/Marketing`. Inspect the sequence before uploading it in App Store Connect. The command leaves prior packages and remote listings untouched.
+
 | Group | Portrait pixels |
 | --- | --- |
 | iPhone, Dynamic Island, large | 1320×2868, 1290×2796, 1260×2736 |

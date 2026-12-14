@@ -9,7 +9,7 @@ const live = args.includes('--live')
 const phone = !args.includes('--desktop')
 const option = (name, fallback) => Number(args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1] ?? fallback)
 const campaign = require('../../Game/Assets/Resources/Content/island.json')
-const routes = require('../../.work/routes.json').rooms
+const {rooms:routes, basket} = require('../../.work/routes.json')
 const chapter = option('chapter', 1)
 const start = (chapter - 1) * 6
 const count = option('rooms', args.includes('--all') ? routes.length - start : 1)
@@ -28,6 +28,10 @@ async function play(browser) {
   })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
+  page.on('request', request => {
+    if (/\b(doubleclick\.net|googlesyndication\.com|googleadservices\.com|admob\.com)\b/.test(request.url()))
+      errors.push('Unexpected advertising request in Web player')
+  })
   page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()) })
   page.on('console', m => {
     if (/Unhandled|Exception|abort\(|error CS/i.test(m.text())) errors.push(m.text().slice(0, 300))
@@ -68,6 +72,24 @@ async function play(browser) {
       const total = Number((await state()).total)
       assert.equal(total, campaign.rooms[i].requests.length * 18)
       await proof(key + '-pile')
+      if (i === 0) {
+        // This is the same sixth spare that offers a reward on iOS.
+        assert.equal(basket?.length, 7, 'Run tools/build.sh touch to generate the overflow route')
+        for (const {x,y,slot} of basket.slice(0,6)) {
+          await press(...point({x,y,slot:-1}))
+          await checkMove({packed:0, spare:Math.min(5,slot+1)})
+        }
+        await page.waitForFunction(()=>document.querySelector('#room-status').textContent
+          .includes('Basket full. Tap a spare to put it back.'))
+        assert.equal((await state()).view, 'Game')
+        await press(...point({slot:0}))
+        await checkMove({packed:0,spare:4})
+        for (let spare=5; spare>=0; spare--) {
+          await page.keyboard.press('u')
+          await checkMove({packed:0,spare})
+        }
+        console.log('Passed free continuation, spare return and undo after basket overflow')
+      }
       if (i === start) {
         await press(...point(taps[0]))
         await checkMove(taps[0])
