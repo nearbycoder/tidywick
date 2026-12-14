@@ -6,6 +6,24 @@ const {root, loadSite, run} = require('./browser.cjs')
 const campaign = require('../../Game/Assets/Resources/Content/island.json')
 const live = process.argv.includes('--live')
 
+async function fitInstrument(page) {
+  const original = page.viewportSize()
+  await page.locator('.instrument>img').evaluate(image=>image.decode())
+  const sizes = [[320,568],[320,640],[360,640],[375,667],[390,664],[393,708],
+    [390,844],[412,915],[428,810],[430,748],[768,1024]]
+  for (const [width,height] of sizes) {
+    await page.setViewportSize({width,height})
+    const metrics = await page.evaluate(async()=>{
+      document.querySelector('#song').scrollIntoView({block:'start',behavior:'instant'})
+      await new Promise(requestAnimationFrame)
+      const keys = document.querySelector('.keys').getBoundingClientRect()
+      return {gap:innerHeight - keys.bottom, overflow:document.documentElement.scrollWidth - innerWidth}
+    })
+    assert(metrics.gap >= 20 && metrics.overflow <= 1, 'Music box at ' + width + ' × ' + height + ' ' + JSON.stringify(metrics))
+  }
+  await page.setViewportSize(original)
+}
+
 async function site(page, base) {
   const calls = new Set()
   page.on('request', r => {
@@ -61,6 +79,7 @@ async function site(page, base) {
   await page.keyboard.press('Home')
   assert.equal(await page.locator('#reveal').getAttribute('aria-valuetext'),'100% tidy')
   await page.evaluate(()=>Promise.all([...document.querySelectorAll('.wipe img')].map(img=>img.decode())))
+  await fitInstrument(page)
   console.log('Passed the gallery, books, music box, film, captions and audio controls')
 }
 
