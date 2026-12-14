@@ -13,12 +13,14 @@
   <meta property="og:image" content="https://nearbycoder.github.io/tidywick/images/share.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="images/icon.png" type="image/png">
-  <link rel="apple-touch-icon" href="images/icon.png">
+  <link rel="apple-touch-icon" href="images/home-icon.png">
+  <link rel="manifest" href="play/game.webmanifest">
   <link rel="preload" href="fonts/Nunito-Black.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2">
-  <script src="island.js?v=2" defer></script>
-  <script src="rooms.js?v=2" defer></script>
-  <script src="site.js?v=2" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="island.js?v=3" defer></script>
+  <script src="rooms.js?v=3" defer></script>
+  <script src="site.js?v=3" defer></script>
+  <script src="song.js?v=3" defer></script>
 </head>
 <body id="top">
   <svg xmlns="http://www.w3.org/2000/svg" class="library" aria-hidden="true">
@@ -38,6 +40,7 @@
       <a href="#story">The story</a>
       <a href="#how">How to play</a>
       <a href="#chapters">Chapters</a>
+      <a href="#song">Music box</a>
       <a href="#questions">FAQ</a>
     </nav>
     <button class="round" id="volume" type="button" aria-label="Play music" aria-pressed="false" title="Play music"><svg class="ico"><use href="#silent"/></svg></button>
@@ -52,8 +55,8 @@
         <h1><img src="images/title.webp" width="1500" height="500" alt="Tidywick" fetchpriority="high"></h1>
         <p>A cozy sorting game by the sea</p>
         <div class="actions">
-          <a href="play/?play=1" class="button primary"><svg class="ico"><use href="#play"/></svg>Play now</a>
-          <a href="gameplay.mp4?v=2" class="button" id="watch" aria-haspopup="dialog"><svg class="ico"><use href="#film"/></svg>Gameplay</a>
+          <a href="play/?play=1" class="button primary"><img src="images/desk/paw.webp" alt="" width="48" height="48">Play now</a>
+          <a href="gameplay.mp4?v=3" class="button" id="watch" aria-haspopup="dialog"><svg class="ico"><use href="#film"/></svg>Gameplay</a>
         </div>
       </div>
       <div class="glints" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -61,7 +64,7 @@
     </section>
     <section class="section story" id="story">
       <div class="story-text">
-        <img src="images/mail.webp" alt="" class="chapter-icon" width="72" height="72">
+        <img src="images/desk/pip.webp" alt="" class="chapter-icon" width="123" height="106" fetchpriority="low">
         <h2>Fig has a <br>little problem.</h2>
         <p>Last night’s storm scattered the six singing stars that light the way into Tidywick Harbor. The keeper is still out at sea.</p>
         <p>Luckily, Fig has a basket, a trail of wet paw prints and all the time in the world.</p>
@@ -96,16 +99,16 @@
           <p class="eyebrow">How to play</p>
           <h2>What’s under <br>all that?</h2>
           <ol>
-            <li><img src="images/boat.webp" width="72" height="72" alt=""><div><h3>Spot a match</h3><p>Each room holds 216 to 288 objects. Find a picture from either list and tap its match.</p></div></li>
-            <li><img src="images/basket.webp" width="72" height="72" alt=""><div><h3>Make a little space</h3><p>Move anything in the way to the basket. Five spare spots, unlimited undo.</p></div></li>
-            <li><img src="images/star.webp" width="72" height="72" alt=""><div><h3>Listen for a star</h3><p>Every cleared room adds a note. Find all six in a chapter to hear its song.</p></div></li>
+            <li><img src="images/boat.webp" width="72" height="72" alt=""><div><h3>Spot a match</h3><p>Each room holds 216 to 288 objects. Tap a match from either list. Hold an item to see its name and where it goes.</p></div></li>
+            <li><img src="images/basket.webp" width="72" height="72" alt=""><div><h3>Make a little space</h3><p>Tap something in the way to tuck it into one of five basket slots. Tap it again to put it back.</p></div></li>
+            <li><img src="images/star.webp" width="72" height="72" alt=""><div><h3>Listen for a star</h3><p>Find a star under the last item. Six stars make a song you can play in the music box.</p></div></li>
           </ol>
         </div>
       </section>
       <svg class="wave" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1440 62"><use href="#wave"/></svg>
     </div>
     <section id="chapters" class="section chapters">
-      <img class="chapter-icon" src="images/beacon.webp" alt="" width="90" height="90">
+      <img class="chapter-icon" src="images/desk/compass.webp" alt="" width="110" height="110" fetchpriority="low">
       <h2>Where to, Fig?</h2>
       <p id="scale">120 rooms, 20 chapters. Start anywhere you like.</p>
       <div class="books" role="group" aria-label="Choose a storybook">
@@ -113,43 +116,72 @@
         <button type="button" aria-pressed="false">Beyond the bay</button>
       </div>
       <div class="atlas">
-        <div class="destinations" role="group" aria-label="Choose a chapter"></div>
+        <div class="map">
+          <div class="destinations" role="group" aria-label="Choose a chapter"></div>
+        </div>
         <article class="chapter-panel" aria-live="polite">
           <img src="images/chapters/light.webp" alt="Tidywick Light at dusk" width="800" height="450" id="scene">
           <div class="chapter-description">
             <p class="eyebrow" id="number">Chapter 1</p>
             <h3 id="chapter">Tidywick Light</h3>
             <p id="clue">Follow a trail of damp paw prints from the front hall to the lantern room.</p>
+            <button class="look-inside" id="peek" type="button">Preview these rooms <svg class="ico"><use href="#arrow"/></svg></button>
             <a class="button primary" id="jump" href="play/?play=1&amp;chapter=1">Play chapter <svg class="ico"><use href="#arrow"/></svg></a>
           </div>
         </article>
       </div>
     </section>
+    <section class="song" id="song" aria-labelledby="song-heading">
+      <svg class="wave up" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1440 62"><use href="#wave"/></svg>
+      <div class="section duet">
+        <div class="instrument">
+          <img src="images/desk/music-box.webp" alt="A little walnut music box painted with the Tidywick lighthouse at night" width="700" height="501" fetchpriority="low">
+          <p>Welcome home</p>
+          <div class="keys" role="group" aria-label="Play the six notes of Tidywick Light">
+            <button type="button" data-pitch="72" aria-label="Play note 1, C"></button>
+            <button type="button" data-pitch="76" aria-label="Play note 2, E"></button>
+            <button type="button" data-pitch="79" aria-label="Play note 3, G"></button>
+            <button type="button" data-pitch="81" aria-label="Play note 4, A"></button>
+            <button type="button" data-pitch="79" aria-label="Play note 5, G"></button>
+            <button type="button" data-pitch="84" aria-label="Play note 6, high C"></button>
+          </div>
+        </div>
+        <div class="listen">
+          <p class="eyebrow">Fig’s music box</p>
+          <h2 id="song-heading">Six stars, <br>one little song.</h2>
+          <p>Tap the stars to play the lighthouse tune. Each of the 20 chapters has its own melody to find, one room at a time.</p>
+          <button type="button" class="button" id="listen"><img src="images/desk/music.webp" width="46" height="46" alt="" fetchpriority="low"><span>Hear the tune</span></button>
+          <p class="song-error" role="status"></p>
+        </div>
+      </div>
+      <svg class="wave" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1440 62"><use href="#wave"/></svg>
+    </section>
     <section class="section faq" id="questions">
+      <img class="chapter-icon" src="images/desk/peek.webp" alt="" width="114" height="114" fetchpriority="low">
       <h2>A few questions</h2>
       <details><summary>Is Tidywick free?</summary><p>Yes. You can play every room here for free. There are no ads, purchases, lives or timers.</p></details>
       <details><summary>Where can I play?</summary><p>Play right here in a browser with WebGL 2 on your phone, tablet or computer. Native editions for iOS, Android, Windows, macOS and Linux are in development.</p></details>
       <details><summary>Can I leave a room halfway through?</summary><p>Yes. Tidywick saves your moves in this browser on this device. Clearing site data or leaving private browsing can erase that progress. Different browsers and devices keep separate saves.</p></details>
       <details><summary>What if my basket fills up?</summary><p>Tap a basket item to put it back, or keep packing direct matches. Tap a list picture for a clue. Fig’s hints are always free.</p></details>
-      <details><summary>How do I zoom or play with a keyboard?</summary><p>Pinch, use the magnifier, or scroll over the room. Drag to look around. Use Tab to select, Enter to confirm, H for hints, U to undo, + and − to zoom, and Escape for the menu.</p></details>
+      <details><summary>How do I zoom or play with a keyboard?</summary><p>Pinch, use the magnifier, or scroll over the room. Drag to look around. Use the arrows to inspect the pile, Tab to reach controls and Enter to select. Press H for a hint, then Enter to take that step. U undoes a move, + and − zoom, and Escape opens the menu.</p></details>
     </section>
     <section class="farewell">
       <svg class="wave up" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1440 62"><use href="#wave"/></svg>
       <div>
         <h2>The light’s on.</h2>
-        <a href="play/?play=1" class="button primary"><svg class="ico"><use href="#play"/></svg>Play now</a>
+        <a href="play/?play=1" class="button primary"><img src="images/desk/paw.webp" alt="" width="48" height="48">Play now</a>
       </div>
     </section>
   </main>
   <footer>
-    <a class="home" href="#top"><img src="images/fig.webp" width="62" height="62" alt="">Tidywick</a>
+    <a class="home" href="#top"><img src="images/desk/happy.webp" width="62" height="62" fetchpriority="low" alt="">Tidywick</a>
     <a href="https://github.com/nearbycoder/tidywick" rel="noopener">View on GitHub <svg class="ico"><use href="#arrow"/></svg></a>
   </footer>
   <dialog id="theater" aria-label="Tidywick gameplay">
     <form method="dialog"><button type="submit" class="round" aria-label="Close gameplay"><svg class="ico"><use href="#cross"/></svg></button></form>
-    <video controls playsinline preload="none" poster="images/gameplay.webp?v=2" aria-label="Watch Fig clear the front hall and explore five more rooms in a gameplay time-lapse">
-      <source src="gameplay.mp4?v=2" type="video/mp4">
-      <track default label="English" kind="captions" srclang="en" src="gameplay.vtt?v=2">
+    <video controls playsinline preload="none" poster="images/gameplay.webp?v=3" aria-label="Watch Fig clear the front hall and explore five more rooms in a gameplay time-lapse">
+      <source src="gameplay.mp4?v=3" type="video/mp4">
+      <track default label="English" kind="captions" srclang="en" src="gameplay.vtt?v=3">
     </video>
   </dialog>
 </body>

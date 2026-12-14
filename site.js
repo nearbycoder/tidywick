@@ -123,9 +123,17 @@ const buttons = []
 const books = [...document.querySelectorAll('.books button')]
 const bookSize = 10
 const lastChapter = books.map((_, i) => i * bookSize)
+let selectedChapter = 0
+$('#peek').addEventListener('click', () => {
+  const first = selectedChapter * 6
+  showRoom(first)
+  $('.comparison').scrollIntoView({block:'center', behavior:reduce.matches ? 'instant' : 'smooth'})
+  preview.focus({preventScroll:true})
+})
 books.forEach((book, i) => book.addEventListener('click', () => choose(lastChapter[i])))
 function choose(index) {
   const [key, name, clue] = chapters[index]
+  selectedChapter = index
   const book = Math.floor(index / bookSize)
   lastChapter[book] = index
   books.forEach((button, i) => button.setAttribute('aria-pressed', String(i === book)))
@@ -133,7 +141,8 @@ function choose(index) {
     button.hidden = Math.floor(i / bookSize) !== book
     button.setAttribute('aria-pressed', String(i === index))
   })
-  $('#number').textContent = 'Chapter ' + (index + 1)
+  $('#number').textContent = 'Chapter ' + (index + 1) + '   •   Rooms ' + (index * 6 + 1) + '–' + (index + 1) * 6
+  $('#peek').setAttribute('aria-label', 'Preview rooms in ' + name)
   $('#chapter').textContent = name
   $('#clue').textContent = clue
   $('#jump').href = 'play/?play=1&chapter=' + (index + 1)
@@ -143,17 +152,24 @@ function choose(index) {
   if (choices.scrollWidth > choices.clientWidth) {
     const button = buttons[index]
     choices.scrollTo({
-      left: button.offsetLeft - choices.offsetLeft - (choices.clientWidth - button.clientWidth) / 2,
+      left: button.offsetLeft - (choices.clientWidth - button.clientWidth) / 2,
       behavior: reduce.matches ? 'instant' : 'smooth'
     })
   }
 }
-chapters.forEach(([,name], index) => {
+chapters.forEach(([key,name], index) => {
   const button = document.createElement('button')
   button.type = 'button'
-  button.innerHTML = '<span></span><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg>'
-  button.firstElementChild.textContent = index + 1
-  button.lastElementChild.before(document.createTextNode(name))
+  const port = document.createElement('img')
+  port.alt = ''
+  port.fetchPriority = 'low'
+  port.width = port.height = 188
+  port.src = 'images/desk/ports/' + key + '.webp'
+  const number = document.createElement('span')
+  number.textContent = index + 1
+  const label = document.createElement('strong')
+  label.textContent = name
+  button.append(number, port, label)
   button.addEventListener('click', () => choose(index))
   button.addEventListener('keydown', event => {
     const forward = ['ArrowDown','ArrowRight'].includes(event.key)
@@ -167,5 +183,5 @@ chapters.forEach(([,name], index) => {
   choices.append(button)
   buttons.push(button)
 })
-$('#scale').textContent = chapters.length * 6 + ' rooms, ' + chapters.length + ' chapters. Start anywhere you like.'
+$('#scale').textContent = chapters.length * 6 + ' rooms, ' + chapters.length + ' chapters. Pick any chapter to begin.'
 choose(0)
