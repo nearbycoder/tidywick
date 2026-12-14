@@ -8,6 +8,8 @@ The hall is the visual reference for the five other rooms. The shore sheet is th
 
 The remaining 114 room paintings use the same original references. See [chapters 2–10](CAMPAIGN-ART.md) and [chapters 11–20](BEYOND-ART.md) for the room, object and finale prompts. Their exported assets are in [StreamingAssets](../Game/Assets/StreamingAssets).
 
+The [travel journal and its prompt set](UI-ART.md) cover the controls, chapter landmarks, music box, paper textures and the characters that appear in the margins.
+
 ## Generation prompts
 
 ### hero

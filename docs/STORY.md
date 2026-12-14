@@ -8,13 +8,17 @@ The first room tells the player what to do through the objects themselves. A sun
 
 ## A rhythm that fits a phone
 
-- **One tap** sends a matching object home. A list picture can point out the item covering it. Pinch to look closer.
+- **One tap** sends a matching object home. Hold and slide across pieces to inspect them. Let go without taking anything. A list picture can point out the item covering a match. Pinch to look closer.
 - **One list** needs three kinds of objects, four to eight of each, for 18 individual pickups. Two lists are live. As a list changes, matches in the basket transfer automatically.
 - **One room** holds 12 to 16 lists and 216 to 288 pieces. The same recognizable shapes appear at different angles and different depths. A full five-space basket still lets the player take a match, put something back or undo. Progress saves after every move.
-- **One chapter** tells a complete six-room story. Each cleared room gives the player a star they can tap to hear a note. The sixth star plays their tune over an illustrated ending. Notes and discoveries stay in the room journal.
+- **One chapter** tells a complete six-room story. Each cleared room gives the player a star they can tap to hear a note. The sixth star plays their tune over an illustrated ending. The music box pairs each note with the discovery that earned it. A locked key names the room where it can be found.
 - **One book** contains ten independently playable chapters. The first book has 15,120 pickups. The second adds 16,200. Completing all 120 rooms unlocks a performance of the full score.
 
 There is no countdown. Fig’s problem gives the search a purpose while the player sets the pace. A player with two minutes to spare can leave a room with its basket half full and return to the same pile.
+
+## How the journal helps
+
+Each chapter starts at a landmark on the map. Six photographs show where the story goes. The little paw points to the current room and stars mark the ones Fig has already searched. A player can come back to finish a pile, read an earlier discovery, replay a room or listen to the notes collected so far. The same landmarks appear on the map and the packing desk.
 
 ## Book one — Around the island
 
@@ -57,7 +61,7 @@ Start with a mystery whose answer is visible in the final picture. Write the ope
 1. Add a chapter and six rooms to [island.json](../Game/Assets/Resources/Content/island.json). Keep existing keys, seeds, request order, surfaces and item indices stable so recorded moves still identify the same pieces.
 2. Give the chapter six notes, a unique melody, 64 labeled icons and a 1536 × 1536 transparent sheet. The four 768-pixel quadrants each contain 16 items. Reuse helpful visual vocabulary, then introduce local sets such as a stamp punch and a ticket stub on the railway. The two opening lists should describe the room.
 3. Paint a clean backdrop for each room, then mark its usable surfaces in 1000 × 1250 coordinates. Store each rectangle as left, top, width and height. Make the biggest region the floor. Add smaller regions where objects could sit on tables, bunks and window seats. Keep the top right clear for zoom.
-4. Add the six JPEG backdrops, chapter PNG and widescreen ending to [StreamingAssets](../Game/Assets/StreamingAssets). Pack a two-column, three-row JPEG preview named preview-KEY.bytes in Resources/Art. The website needs a short clue and a chapter image. Keep the website book picker in sync when a new book begins.
+4. Add the six JPEG backdrops, chapter PNG and widescreen ending to [StreamingAssets](../Game/Assets/StreamingAssets). Pack a two-column, three-row JPEG preview named preview-KEY.bytes in Resources/Art. Draw a new landmark, extend the [landmark sheet](UI-ART.md) and export a matching WebP for the website. The website also needs a short clue and a chapter image. Keep the website book picker in sync when a new book begins.
 5. Run the editor checks, the silhouette touch routes and a phone playthrough. Review the first pile, the half-cleared floor and the clean room. Check the finale in both orientations, especially the framing of Fig’s face.
 
 The first follow-up playtest should measure whether new players can find an exposed match, understand what filled their basket, and recover without a prompt. Watch for accidental pickups at the edges of slender objects and whether the pile is still interesting after the first hundred taps. Ask players what they think the clue means before offering a hint. Use that evidence to tune spacing and object contrast before expanding another book.
