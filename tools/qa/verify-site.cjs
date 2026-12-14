@@ -38,14 +38,18 @@ assert.equal((page.match(/<button type="button" aria-pressed=/g) || []).length, 
 const pitches = [...page.matchAll(/data-pitch="(\d+)"/g)].map(match => Number(match[1]))
 assert.deepEqual(pitches, campaign.rooms.slice(0,6).map(room=>room.pitch))
 for (const pitch of new Set(pitches)) checkFile('site/song.js', 'notes/' + pitch + '.mp3')
-for (const file of ['site/index.html', 'site/play/index.html']) {
+for (const file of ['site/index.html', 'site/play/index.html', 'site/privacy.html', 'site/support.html']) {
   const html = fs.readFileSync(file, 'utf8')
   for (const [,url] of html.matchAll(/(?:src|srcset|href|poster)="([^"]+)"/gi)) {
     if (url.startsWith('#')) assert(html.includes('id="' + url.slice(1) + '"'), url)
-    else if (!url.startsWith('https:')) checkFile(file, url)
+    else if (!/^(https:|mailto:)/.test(url)) {
+      const target = checkFile(file, url)
+      const fragment = url.split('#')[1]
+      if (fragment) assert(fs.readFileSync(target,'utf8').includes('id="' + fragment + '"'), url)
+    }
   }
 }
-for (const file of ['site/style.css','site/play/start.css']) {
+for (const file of ['site/style.css','site/play/start.css','site/help.css']) {
   for (const [,url] of fs.readFileSync(file,'utf8').matchAll(/url\(['"]?([^'")]+)['"]?\)/g)) {
     if (!url.startsWith('data:')) checkFile(file,url)
   }
