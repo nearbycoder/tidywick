@@ -6,6 +6,8 @@ The built-in OpenAI image generation tool created the original illustrations usi
 
 The hall is the visual reference for the five other rooms. The shore sheet is the reference for the three other item sheets and the companion icons. The cover is the reference for the portrait, finale, Fig and app icon. Runtime controls and animation are drawn separately.
 
+The remaining 114 room paintings use the same original references. See [chapters 2–10](CAMPAIGN-ART.md) and [chapters 11–20](BEYOND-ART.md) for the room, object and finale prompts. Their exported assets are in [StreamingAssets](../Game/Assets/StreamingAssets).
+
 ## Generation prompts
 
 ### hero

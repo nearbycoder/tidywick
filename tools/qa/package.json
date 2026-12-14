@@ -1,0 +1,14 @@
+{
+  "name": "tidywick-browser-checks",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "test": "node play.cjs",
+    "campaign": "node play.cjs --all",
+    "site": "node verify-site.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0",
+    "sharp": "0.35.6"
+  }
+}

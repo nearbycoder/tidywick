@@ -37,7 +37,7 @@ namespace Tidywick.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             PlayerSettings.companyName = "nearbycoder";
             PlayerSettings.productName = "Tidywick";
-            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.bundleVersion = "0.2.0";
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, Bundle);
@@ -46,8 +46,8 @@ namespace Tidywick.Editor
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.Android.bundleVersionCode = 1;
-            PlayerSettings.iOS.buildNumber = "1";
+            PlayerSettings.Android.bundleVersionCode = 2;
+            PlayerSettings.iOS.buildNumber = "2";
             PlayerSettings.iOS.targetOSVersionString = "15.0";
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 1280;
@@ -74,6 +74,7 @@ namespace Tidywick.Editor
             BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
             bool simulator = Environment.GetCommandLineArgs().Contains("-tidySimulator");
             bool bundle = Environment.GetCommandLineArgs().Contains("-tidyBundle");
+            bool verifyPlayer = Environment.GetCommandLineArgs().Contains("-tidyVerifyPlayer");
             string app;
             switch (target)
             {
@@ -85,19 +86,25 @@ namespace Tidywick.Editor
                 case BuildTarget.Android: app = "Android/Tidywick." + (bundle ? "aab" : "apk"); break;
                 default: throw new NotSupportedException("Unsupported target " + target);
             }
-            string dest = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds", app));
+            string output = verifyPlayer ? "../../.work/players" : "../../Builds";
+            string dest = Path.GetFullPath(Path.Combine(Application.dataPath, output, app));
             Directory.CreateDirectory(Path.GetDirectoryName(dest));
             var oldSdk = PlayerSettings.iOS.sdkVersion;
+            var oldSimArch = PlayerSettings.iOS.simulatorSdkArchitecture;
             bool oldBundle = EditorUserBuildSettings.buildAppBundle;
             try
             {
                 if (target == BuildTarget.iOS) PlayerSettings.iOS.sdkVersion = simulator ? iOSSdkVersion.SimulatorSDK : iOSSdkVersion.DeviceSDK;
+                if (simulator)
+                    PlayerSettings.iOS.simulatorSdkArchitecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture ==
+                        System.Runtime.InteropServices.Architecture.Arm64 ? AppleMobileArchitectureSimulator.ARM64 : AppleMobileArchitectureSimulator.X86_64;
                 if (target == BuildTarget.Android) EditorUserBuildSettings.buildAppBundle = bundle;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { ScenePath },
                     locationPathName = dest,
                     target = target,
+                    extraScriptingDefines = verifyPlayer ? new[] { "TIDYWICK_VERIFY_PLAYER" } : Array.Empty<string>(),
                     options = simulator ? BuildOptions.Development : BuildOptions.None
                 });
                 if (report.summary.result != BuildResult.Succeeded)
@@ -106,6 +113,7 @@ namespace Tidywick.Editor
             }
             finally
             {
+                if (simulator) PlayerSettings.iOS.simulatorSdkArchitecture = oldSimArch;
                 if (target == BuildTarget.iOS) PlayerSettings.iOS.sdkVersion = oldSdk;
                 if (target == BuildTarget.Android) EditorUserBuildSettings.buildAppBundle = oldBundle;
             }

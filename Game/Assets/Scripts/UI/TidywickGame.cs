@@ -56,7 +56,13 @@ namespace Tidywick
             Input.multiTouchEnabled = true;
             island = JsonUtility.FromJson<Island>(Resources.Load<TextAsset>("Content/island").text);
             island.Compile();
+#if TIDYWICK_VERIFY_PLAYER
+            save = Journal.Decode(island, "");
+            save.silent = save.quiet = save.still = true;
+            Application.runInBackground = true;
+#else
             save = Journal.Read(island);
+#endif
             score = new Score(gameObject, island, save);
 
             canvas = new GameObject("Tidywick", typeof(Canvas)).GetComponent<Canvas>();
@@ -124,7 +130,9 @@ namespace Tidywick
             if (suggested != -1 && Time.unscaledTime > suggestedUntil) { suggested = -1; dirty = true; }
             if (dirty) Draw();
             if (loading) return;
+#if !TIDYWICK_VERIFY_PLAYER
             ReadInput();
+#endif
             if (dirty) Draw();
             Animate();
         }
@@ -221,7 +229,9 @@ namespace Tidywick
         void Persist()
         {
             if (view == View.Game && board != null) Current.moves = Current.Solved ? Array.Empty<int>() : board.Save();
+#if !TIDYWICK_VERIFY_PLAYER
             unsaved = !save.Write();
+#endif
         }
 
         void FindStar()
@@ -252,7 +262,7 @@ namespace Tidywick
         {
             int next = save.NextChapter(CurrentChapter);
             if (next >= 0) StartChapter(next);
-            else { OpenRooms(); Show(Sheet.Chapters); }
+            else { OpenRooms(); OpenChapters(); }
         }
 
         void Say(string words, float seconds = 3.2f)

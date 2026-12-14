@@ -9,13 +9,14 @@ case "$job" in
   touch) method=TouchChecks.Run ;;
   web) target=WebGL ;;
   mac) target=OSXUniversal ;;
+  verify-mac) target=OSXUniversal; extra+=(-tidyVerifyPlayer) ;;
   linux) target=Linux64 ;;
   windows) target=Win64 ;;
   android) target=Android ;;
   bundle) target=Android; extra+=(-tidyBundle) ;;
   ios) target=iOS ;;
   simulator) target=iOS; extra+=(-tidySimulator) ;;
-  *) echo 'Use test, touch, setup, web, mac, windows, linux, android, bundle, ios or simulator.' >&2; exit 2 ;;
+  *) echo 'Use test, touch, setup, web, mac, verify-mac, windows, linux, android, bundle, ios or simulator.' >&2; exit 2 ;;
 esac
 if [ -n "${target:-}" ]; then
   extra+=(-buildTarget "$target")

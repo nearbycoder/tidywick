@@ -26,11 +26,15 @@ namespace Tidywick.Editor
             var journal = Journal.Decode(island, "");
             Verify(journal.Stars == 0 && journal.CanVisit(0) && !journal.CanVisit(1), "new journal");
             Verify(Journal.Decode(island, "{broken").Stars == 0, "malformed journal");
+            CheckExpansion(island);
             int total = 0, trials = Environment.GetCommandLineArgs().Contains("-stress") ? 500 : 12;
             var types = new HashSet<string>();
             var random = new Random(2309);
+            var scores = new HashSet<string>();
             foreach (var chapter in island.chapters)
             {
+                var notes = island.rooms.Where(r => r.chapter == chapter).Select(r => r.pitch);
+                Verify(scores.Add(string.Join(",", notes)), "repeated melody in " + chapter.name);
                 Verify(File.Exists("Assets/StreamingAssets/sheets/" + chapter.key + ".png"), "items " + chapter.key);
                 Verify(CanvasKit.Art("preview-" + chapter.key), "preview " + chapter.key);
                 Verify(chapter == island.chapters[0] || File.Exists("Assets/StreamingAssets/endings/" + chapter.key + ".jpg"), "ending " + chapter.key);
@@ -38,6 +42,8 @@ namespace Tidywick.Editor
             }
             foreach (Room room in island.rooms)
             {
+                Verify(!string.IsNullOrWhiteSpace(room.introduction) && !string.IsNullOrWhiteSpace(room.note)
+                    && !string.IsNullOrWhiteSpace(room.discovery), "story for " + room.name);
                 Verify(File.Exists("Assets/StreamingAssets/rooms/" + room.key + ".jpg"), "room " + room.key);
                 Verify(Resources.Load<AudioClip>("Sound/star" + room.pitch), "musical note " + room.pitch);
                 Verify(Board.Completed(room).Clear, "completed memory");
@@ -102,6 +108,36 @@ namespace Tidywick.Editor
                 Verify(Journal.Decode(island, JsonUtility.ToJson(progress)).ResumeIndex(chapter) == start, "resume replay");
             }
             Debug.Log($"TIDYWICK PASS / {checks} checks, {island.rooms.Length} rooms, {types.Count} types, {total} pickups.");
+        }
+
+        // Old players can have an unfinished room, six earned stars or
+        // an open ending. Appending a new book must preserve each case.
+        static void CheckExpansion(Island island)
+        {
+            int count = Math.Min(60, island.rooms.Length - Island.ChapterSize);
+            if (count < Island.ChapterSize) return;
+            var old = Journal.Decode(island, "");
+            Array.Resize(ref old.pages, count);
+            old.current = count - 1;
+            old.quiet = true;
+            for (int i = 0; i < count; i++)
+            {
+                old.pages[i].entered = true;
+                old.pages[i].found = i != old.current;
+            }
+            var play = new Board(island.rooms[old.current]);
+            for (int step = 0; step < 23; step++) play.Tap(play.Hint());
+            old.pages[old.current].moves = play.Save();
+            var updated = Journal.Decode(island, JsonUtility.ToJson(old));
+            Verify(updated.current == old.current && updated.Stars == count - 1 && updated.quiet, "upgrade journal");
+            Verify(updated.pages.Length == island.rooms.Length && updated.CanVisit(count)
+                && !updated.pages[count].entered && !updated.CanVisit(count + 1), "new chapter starts fresh");
+            Verify(Board.Restore(island.rooms[updated.current], updated.pages[updated.current].moves)
+                .State.Same(play.State), "upgrade in-progress puzzle");
+            old.atEnding = old.pages[old.current].found = true;
+            updated = Journal.Decode(island, JsonUtility.ToJson(old));
+            Verify(updated.atEnding && updated.Stars == count &&
+                updated.NextChapter(count / Island.ChapterSize - 1) == count / Island.ChapterSize, "next book after old ending");
         }
 
         static void CheckBasket(Board board)

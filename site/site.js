@@ -68,11 +68,69 @@ function reveal() {
 compare.addEventListener('input', reveal)
 reveal()
 
+// Keep the first view small. Load just the selected room pair and
+// change both sides together when a player quickly skips ahead.
+const preview = $('#room-preview')
+chapters.forEach(([, name], chapter) => {
+  const group = document.createElement('optgroup')
+  group.label = name
+  const first = chapter * 6
+  rooms.slice(first, first + 6).forEach(([, title, size], n) => {
+    const i = first + n
+    group.append(new Option((i + 1) + '. ' + title + ' · ' + size + ' items', String(i)))
+  })
+  preview.append(group)
+})
+let showing = 0
+let request = 0
+async function showRoom(index) {
+  const next = (index + rooms.length) % rooms.length
+  const [key, title, size] = rooms[next]
+  const serial = ++request
+  preview.value = String(next)
+  const files = next === 0 ? ['images/before.webp', 'images/after.webp'] :
+    ['images/piles/' + key + '.webp', 'play/StreamingAssets/rooms/' + key + '.jpg']
+  $('#room-size').textContent = 'Opening ' + title + '…'
+  try {
+    await Promise.all(files.map(src => {
+      const img = new Image()
+      img.src = src
+      return img.decode()
+    }))
+    if (request !== serial) return
+    showing = next
+    const before = $('.wipe .before')
+    const after = $('.wipe img:first-child')
+    before.src = files[0]
+    after.src = files[1]
+    before.alt = title + ' under ' + size + ' scattered objects'
+    after.alt = title + ' after tidying'
+    compare.setAttribute('aria-label', 'Compare the messy and tidy views of ' + title)
+    $('#room-title').textContent = (next + 1) + '. ' + title
+    $('#room-size').textContent = 'Slide to tidy ' + size + ' items'
+  } catch {
+    if (request !== serial) return
+    preview.value = String(showing)
+    $('#room-size').textContent = 'Couldn’t load that room. Try again.'
+  }
+}
+$('#previous-room').addEventListener('click', () => showRoom(preview.selectedIndex - 1))
+$('#next-room').addEventListener('click', () => showRoom(preview.selectedIndex + 1))
+preview.addEventListener('change', () => showRoom(preview.selectedIndex))
+
 const choices = $('.destinations')
 const buttons = []
+const books = [...document.querySelectorAll('.books button')]
+const bookSize = 10
+const lastChapter = books.map((_, i) => i * bookSize)
+books.forEach((book, i) => book.addEventListener('click', () => choose(lastChapter[i])))
 function choose(index) {
   const [key, name, clue] = chapters[index]
+  const book = Math.floor(index / bookSize)
+  lastChapter[book] = index
+  books.forEach((button, i) => button.setAttribute('aria-pressed', String(i === book)))
   buttons.forEach((button, i) => {
+    button.hidden = Math.floor(i / bookSize) !== book
     button.setAttribute('aria-pressed', String(i === index))
   })
   $('#number').textContent = 'Chapter ' + (index + 1)
@@ -103,8 +161,8 @@ chapters.forEach(([,name], index) => {
     if (!forward && !back) return
     event.preventDefault()
     const next = (index + (forward ? 1 : -1) + chapters.length) % chapters.length
-    buttons[next].focus({preventScroll:true})
     choose(next)
+    buttons[next].focus({preventScroll:true})
   })
   choices.append(button)
   buttons.push(button)

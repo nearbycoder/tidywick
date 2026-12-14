@@ -115,9 +115,23 @@ h1 img{width:100%;filter:drop-shadow(0 5px 0 #fffbde7a) drop-shadow(0 6px 5px #1
 .wipe:focus-within{outline:4px solid #005ab5;outline-offset:6px}
 .divider{display:flex;align-items:center;justify-content:center;position:absolute;inset:0 auto 0 var(--cut);width:4px;transform:translateX(-50%);background:#fffbe9;box-shadow:1px 0 7px #7f47185e}
 .divider span{background:var(--ink);border:3px solid #fffbe9;box-shadow:0 4px 6px #643c2840;width:55px;height:55px;border-radius:100%;color:#fff;display:grid;place-items:center;flex:none}
-figcaption{font-size:16px;font-weight:900;margin-top:1.6em}
+figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px;font-weight:900;margin:1.4em auto 0;max-width:395px}
+figcaption .round{width:46px;height:46px;font-size:19px}
+#previous-room .ico{transform:rotate(180deg)}
+.room-picker{position:relative;min-width:0;flex:1;line-height:1.45;border-radius:16px;padding:.2em 0}
+.room-picker strong{font-size:clamp(15px,1.5vw,20px);font-weight:900}
+.room-picker .ico{width:1em;height:1em}
+.room-picker:hover{background:#ffffff5e}
+.room-picker:focus-within{outline:3px solid #005ab5;outline-offset:3px}
+#room-preview{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0;font:inherit;font-size:16px}
+#room-size{display:block;font-size:14px;font-weight:800;color:var(--teal)}
 .chapters{text-align:center}
-.chapters>p{margin:1em auto 2.7em;text-wrap:balance}
+.chapters>p{margin:1em auto 1.5em;text-wrap:balance}
+.books{display:inline-flex;max-width:92%;padding:5px;margin:0 auto 2em;background:#f4e7c9;border-radius:34px;box-shadow:inset 0 2px 1px #a967231f}
+.books button{flex:1 1 auto;border:0;border-radius:28px;padding:.7em 1.35em;background:none;color:var(--teal);font-size:clamp(14px,1.35vw,19px);font-weight:900}
+.books button:hover{background:#fffae8}
+.books button[aria-pressed=true]{background:#146c65;color:#fff;box-shadow:inset 0 -4px #12564f}
+.destinations button[hidden]{display:none}
 .atlas{display:grid;grid-template-columns:.86fr 1.32fr;gap:5%;align-items:center;text-align:left}
 .destinations{display:grid;gap:6px}
 .destinations button{width:100%;display:flex;align-items:center;text-align:left;gap:1.15em;font-weight:900;padding:.44em .92em .44em .45em;border:2px solid transparent;border-radius:100px;background:transparent;transition:background .17s}
@@ -222,6 +236,8 @@ body:has(dialog[open]){overflow:hidden}
   .chapters{width:100%;max-width:none;padding-block:56px 48px}
   .chapters>p,.chapter-panel{width:88%;max-width:540px;margin-inline:auto}
   .chapters>p{margin-bottom:1.45em}
+  .books{margin-bottom:1em}
+  .books button{padding:.78em .95em}
   .chapter-icon{width:75px}
   .atlas{gap:21px}
   .destinations{display:flex;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 6%;gap:.75em;padding:8px 6% 14px;scrollbar-width:thin;scrollbar-color:#bfcfbb transparent}

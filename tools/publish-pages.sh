@@ -8,6 +8,7 @@ for file in index.html .nojekyll play/Build/Tidywick.loader.js play/Build/Tidywi
             play/StreamingAssets/rooms/hall.jpg play/StreamingAssets/sheets/light.png; do
   test -f "site/$file" || { echo "Missing site/$file. Build and stage the Web player first." >&2; exit 1; }
 done
+node tools/qa/verify-site.cjs
 git rev-parse --is-inside-work-tree >/dev/null
 source_commit="$(git rev-parse --short HEAD)"
 head="$(git ls-remote --heads origin refs/heads/gh-pages | cut -f1)"

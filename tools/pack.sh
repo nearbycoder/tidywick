@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Package existing Unity outputs without editor caches, symbols or signing material.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+version="$(awk '/^  bundleVersion:/{print $2}' Game/ProjectSettings/ProjectSettings.asset)"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
+dest="$PWD/Builds/Packages/$version"
+mkdir -p "$dest"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+package() {
+  local target="$1"
+  local name="Tidywick-$version-$target"
+  case "$target" in
+    macOS)
+      ditto -c -k --keepParent Builds/macOS/Tidywick.app "$tmp/$name.zip"
+      ;;
+    Windows)
+      (cd Builds/Windows && zip -qr "$tmp/$name.zip" Tidywick.exe Tidywick_Data MonoBleedingEdge D3D12 \
+        UnityPlayer.dll UnityCrashHandler64.exe -x '*.pdb' '*.mdb' '*/.DS_Store' '*.log')
+      ;;
+    Linux)
+      test -x Builds/Linux/Tidywick.x86_64
+      mkdir "$tmp/Tidywick"
+      cp -R Builds/Linux/{Tidywick.x86_64,Tidywick_Data,UnityPlayer.so,libdecor-0.so.0,libdecor-cairo.so} "$tmp/Tidywick/"
+      COPYFILE_DISABLE=1 tar --exclude='*.pdb' --exclude='*.mdb' --exclude='.DS_Store' \
+        -czf "$tmp/$name.tar.gz" -C "$tmp" Tidywick
+      ;;
+    Android)
+      cp Builds/Android/Tidywick.apk "$tmp/$name-arm64-test.apk"
+      ;;
+    *) echo "Unknown platform $target" >&2; exit 2 ;;
+  esac
+  for file in "$tmp/$name"*; do
+    mv "$file" "$dest/"
+  done
+}
+if [[ $# -eq 0 ]]; then set -- macOS Windows Linux Android; fi
+for platform in "$@"; do package "$platform"; done
+(
+  cd "$dest"
+  for file in Tidywick-"$version"-*; do
+    case "$file" in
+      *.zip|*.apk) unzip -tq "$file" >/dev/null ;;
+      *.tar.gz) tar -tzf "$file" >/dev/null ;;
+      *) exit 2 ;;
+    esac
+  done
+  shasum -a 256 Tidywick-"$version"-* > SHA256SUMS
+  shasum -a 256 -c SHA256SUMS
+)
+echo "$dest"

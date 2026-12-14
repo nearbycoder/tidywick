@@ -66,7 +66,7 @@ namespace Tidywick
                 case Sheet.Menu: Show(Sheet.None); break;
                 case Sheet.How: Show(returnTo); break;
                 case Sheet.Rooms: Show(beforeRooms); break;
-                case Sheet.Chapters: Show(Sheet.Rooms); break;
+                case Sheet.Chapters: Show(beforeChapters); break;
                 case Sheet.Memory: Show(Sheet.Rooms); break;
                 case Sheet.Restart: Show(Sheet.Menu); break;
                 case Sheet.Intro: BeginRoom(); break;
@@ -86,6 +86,11 @@ namespace Tidywick
             {
                 if (Input.GetKeyDown(KeyCode.LeftArrow)) { Browse(-1); return; }
                 if (Input.GetKeyDown(KeyCode.RightArrow)) { Browse(1); return; }
+            }
+            if (sheet == Sheet.Chapters)
+            {
+                if (Input.GetKeyDown(KeyCode.LeftArrow)) { BrowseBook(-1); return; }
+                if (Input.GetKeyDown(KeyCode.RightArrow)) { BrowseBook(1); return; }
             }
             if (Input.GetKeyDown(KeyCode.Tab) && targets.Count > 0)
             {
@@ -187,9 +192,12 @@ namespace Tidywick
         {
             int previous = pressed;
             pressed = -1;
-            if (sheet == Sheet.Rooms && Mathf.Abs(at.x - down.x) > 142 && Mathf.Abs(at.y - down.y) < 105)
+            if ((sheet == Sheet.Rooms || sheet == Sheet.Chapters) &&
+                Mathf.Abs(at.x - down.x) > 142 && Mathf.Abs(at.y - down.y) < 105)
             {
-                Browse(at.x < down.x ? 1 : -1);
+                int step = at.x < down.x ? 1 : -1;
+                if (sheet == Sheet.Rooms) Browse(step);
+                else BrowseBook(step);
                 return;
             }
             if (dragging || previous == -1) return;

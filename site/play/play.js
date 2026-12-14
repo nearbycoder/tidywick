@@ -3,6 +3,8 @@ const loading = document.querySelector('#loading')
 const statusLine = document.querySelector('#status')
 const fill = document.querySelector('#fill')
 const dir = 'Build/Tidywick.'
+const version = '0.2.0'
+const buildFile = file => dir + file + '?v=' + version
 function failure(error) {
   console.error(error)
   loading.hidden = false
@@ -18,19 +20,19 @@ function failure(error) {
   }
 }
 const loader = document.createElement('script')
-loader.src = dir + 'loader.js'
+loader.src = buildFile('loader.js')
 loader.onerror = () => failure('Missing game loader')
 loader.onload = async () => {
   try {
     if (!window.WebAssembly || !window.WebGL2RenderingContext) throw Error('WebGL 2 or WebAssembly unavailable')
     await createUnityInstance(canvas, {
-      dataUrl: dir + 'data.unityweb',
-      frameworkUrl: dir + 'framework.js.unityweb',
-      codeUrl: dir + 'wasm.unityweb',
+      dataUrl: buildFile('data.unityweb'),
+      frameworkUrl: buildFile('framework.js.unityweb'),
+      codeUrl: buildFile('wasm.unityweb'),
       streamingAssetsUrl: 'StreamingAssets',
       companyName: 'nearbycoder',
       productName: 'Tidywick',
-      productVersion: '0.1.0',
+      productVersion: version,
       devicePixelRatio: Math.min(devicePixelRatio || 1, 2),
       autoSyncPersistentDataPath: true,
       showBanner: (message, type) => type === 'error' ? failure(message) : console.warn(message)

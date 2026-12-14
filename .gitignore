@@ -34,3 +34,5 @@ node_modules/
 *.jks
 
 /Game/ProjectSettings/PackageManager.policy
+
+/Game/.utmp/

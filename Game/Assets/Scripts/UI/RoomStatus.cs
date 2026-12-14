@@ -19,6 +19,10 @@ namespace Tidywick
             else if (loading) summary = "Opening " + island.rooms[pendingRoom].name;
             else if (sheet == Sheet.Intro) summary = Room.name + ". " + Room.introduction + " Press Enter to start.";
             else if (sheet == Sheet.Found) summary = Room.note + ". " + Room.discovery;
+            else if (sheet == Sheet.Chapters)
+                summary = $"Book {book + 1} of {BookCount}. Choose a chapter. Use the left and right arrows to change books.";
+            else if (sheet == Sheet.Rooms)
+                summary = $"{island.chapters[browseChapter].name}. {save.ChapterStars(browseChapter)} of {Island.ChapterSize} stars. Use the left and right arrows to change chapters.";
             else if (Playing)
             {
                 summary = $"{Room.name}. {board.PackedCount} of {board.Pieces.Length} packed. {stored} in basket. ";

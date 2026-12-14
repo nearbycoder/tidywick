@@ -16,7 +16,7 @@ namespace Tidywick
             float buttonTop = cy + size / 6 + (vertical ? 54 : 38);
             string action = save.atEnding ? "Ending" : Current.entered ? "Continue" : "Play";
             Button(panel, new Rect(cx - 211, buttonTop, 422, 123), action, Continue, true, Mark.Play, 48);
-            Button(panel, new Rect(cx - 193, buttonTop + 162, 386, 97), "Rooms", OpenRooms, false, Mark.Rooms, 38, true);
+            Button(panel, new Rect(cx - 193, buttonTop + 162, 386, 97), "All rooms", OpenLibrary, false, Mark.Rooms, 38, true);
             RoundButton(panel, Box(width - 87, 83, 110), Mark.Settings, OpenMenu);
         }
 
@@ -50,6 +50,15 @@ namespace Tidywick
                 false, Mark.Music, 33);
             Button(panel, At(r, r.width * .46f + 10, r.height - 124, r.width * .54f - 46, 89),
                 complete ? "Chapters" : "Next chapter", PlayNextChapter, true, complete ? Mark.Rooms : Mark.Next, 34);
+            if (vertical && height - r.yMax > 178)
+            {
+                float y = (height + r.yMax) * .5f;
+                int next = save.NextChapter(CurrentChapter);
+                string label = next < 0 ? "ALL STARS FOUND" : $"NEXT STOP   •   CHAPTER {next + 1}";
+                string place = next < 0 ? "Welcome home, Fig" : island.chapters[next].name;
+                panel.Label(label, new Rect(r.x, y - 60, r.width, 44), 28, C(0xFFDB86), Face.Bold);
+                panel.Label(place, new Rect(r.x, y - 14, r.width, 71), 48, Cream, Face.Title);
+            }
             RoundButton(panel, Box(81, 80, 110), Mark.Home, () => { score.StopSong(); StartView(View.Cover); });
             RoundButton(panel, Box(width - 81, 80, 110), Mark.Settings, OpenMenu);
             RoundButton(panel, Box(width - 81, 224, 110), Mark.Rooms, OpenRooms);
@@ -207,7 +216,7 @@ namespace Tidywick
             Rect r = SheetRect(926, 1214);
             Card(modal, r, 57);
             CloseAt(r, () => Show(beforeRooms));
-            Button(modal, At(r, 43, 32, 292, 81), "Chapters", () => Show(Sheet.Chapters), false, Mark.Book, 34, true);
+            Button(modal, At(r, 43, 32, 292, 81), "Chapters", OpenChapters, false, Mark.Book, 34, true);
             modal.Picture("star", At(r, 421, 31, 72, 72), angle: -8);
             modal.Label($"{save.Stars} / {island.rooms.Length}", At(r, 508, 35, 235, 73), 37, Teal, Face.Bold, TextAnchor.MiddleLeft);
             RoundButton(modal, At(r, 47, 136, 87, 87), Mark.Back, () => Browse(-1), false);
@@ -256,18 +265,64 @@ namespace Tidywick
                     () => StartChapter(browseChapter), true, Mark.Play, 36);
         }
 
+        const int ChaptersPerBook = 10;
+        int book;
+        Sheet beforeChapters;
+        int BookCount => (island.chapters.Length + ChaptersPerBook - 1) / ChaptersPerBook;
+
+        void OpenChapters()
+        {
+            beforeChapters = sheet;
+            book = browseChapter / ChaptersPerBook;
+            Show(Sheet.Chapters);
+        }
+
+        void OpenLibrary()
+        {
+            beforeRooms = sheet;
+            browseChapter = CurrentChapter;
+            OpenChapters();
+        }
+
+        void BrowseBook(int step)
+        {
+            book = (book + step + BookCount) % BookCount;
+            Show(Sheet.Chapters);
+        }
+
         void DrawChapters()
         {
             Rect r = SheetRect(936, 1248);
             Card(modal, r, 57);
-            CloseAt(r, () => Show(Sheet.Rooms));
-            modal.Label("Around the island", At(r, 54, 31, 770, 100), 56, Ink, Face.Title);
-            modal.Label("Choose any chapter to begin.", At(r, 0, 124, r.width, 51), 32, Teal, Face.Bold);
-            for (int i = 0; i < island.chapters.Length; ++i)
+            RoundButton(modal, Box(r.xMax - 64, r.y + 55, 82), Mark.Close, () => Show(beforeChapters));
+            int first = book * ChaptersPerBook;
+            int end = Math.Min(first + ChaptersPerBook, island.chapters.Length);
+            if (BookCount == 2)
+            {
+                modal.Label("Choose a chapter", At(r, 78, 8, 780, 89), 52, Ink, Face.Title);
+                for (int part = 0; part < BookCount; part++)
+                {
+                    int page = part;
+                    Rect tab = At(r, 47 + 432 * part, 107, 410, 76);
+                    modal.Shape(tab, book == part ? Teal : Sand, 38);
+                    modal.Label(part == 0 ? "Around the island" : "Beyond the bay", tab, 35,
+                        book == part ? Cream : Ink, Face.Bold);
+                    Register(tab, () => BrowseBook(page - book));
+                }
+            }
+            else
+            {
+                modal.Label($"Book {book + 1} of {BookCount}", At(r, 78, 12, 780, 93), 52, Ink, Face.Title);
+                RoundButton(modal, At(r, 49, 86, 87, 87), Mark.Back, () => BrowseBook(-1), false);
+                RoundButton(modal, At(r, 708, 86, 87, 87), Mark.Next, () => BrowseBook(1), false);
+                modal.Label($"Chapters {first + 1}–{end}", At(r, 143, 100, 562, 60), 32, Teal, Face.Bold);
+            }
+            for (int i = first; i < end; ++i)
             {
                 int number = i;
                 var chapter = island.chapters[i];
-                Rect box = At(r, 40 + i % 2 * 437, 197 + i / 2 * 204, 418, 183);
+                int slot = i - first;
+                Rect box = At(r, 40 + slot % 2 * 437, 197 + slot / 2 * 204, 418, 183);
                 bool active = browseChapter == i;
                 modal.Shape(Shift(box, 0, 5), active ? Deep : C(0xC6A777), 28);
                 modal.Shape(box, active ? Teal : Sand, 28);
