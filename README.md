@@ -22,6 +22,10 @@ Choose any of **20 chapters** in two storybooks. Tidy **120 illustrated rooms** 
 
 There is no timer. A full basket still lets you pack matches, return an item or undo. Progress and settings stay on the device. Browser saves are separate for each browser profile and can be lost if you clear site data.
 
+All 120 rooms are free. In the iPhone and iPad app, you can watch an optional video ad for two extra basket spaces until you finish or restart that room. Turn off offers in **Settings → Privacy & ads**. The browser, Android, macOS, Windows and Linux editions are ad-free.
+
+[Game support](https://nearbycoder.github.io/tidywick/support.html) · [Privacy and ad choices](https://nearbycoder.github.io/tidywick/privacy.html#choices) · [Apple builds and testing](docs/APPLE.md)
+
 | Keyboard | Action |
 | --- | --- |
 | Arrow keys | Inspect nearby pieces. Left and right turn pages in the map, room album and music box. |

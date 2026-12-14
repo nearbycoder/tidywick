@@ -1,6 +1,6 @@
-# Tidywick store listing draft
+# Tidywick store listing
 
-English (US). These fields describe the playable build. They have not been submitted or reserved.
+English (US). The long description and reviewer notes below are for the iPhone and iPad edition. For other platforms, omit the paragraph about optional video ads.
 
 ## Name
 
@@ -36,7 +36,9 @@ The last item in each room uncovers a singing star. Tap it to hear a note and re
 
 Visit a windmill full of runaway dough, look for fossils in a museum or climb aboard a hot-air balloon. The two storybooks contain 20 chapters and 120 illustrated rooms. Start any chapter from the map.
 
-Play without a timer, ads or in-app purchases. Your progress stays on this device, even if you stop in the middle of a pile.
+All 120 rooms are free. There are no timers or in-app purchases. Your progress stays on this device, even if you stop in the middle of a pile.
+
+If your basket fills up, put an item back and keep playing. On iPhone and iPad, you can also choose to watch a video ad to add two basket spaces for the rest of that room. You can finish every room without watching an ad.
 
 ## App Store keywords
 
@@ -44,13 +46,21 @@ hidden,object,tidy,organize,cleanup,relaxing,search,find,cat,music,lighthouse,co
 
 ## Reviewer notes
 
-The game starts on the title screen. Choose Play to see the Front Hall or Chapter map to choose any chapter. Every chapter opens with one available room. Select a pictured object, or tap Hint for a suggestion. The last item reveals a star. Collect it to unlock the next room. The music box is available under Songs on the map. A login is not required.
+No login or purchase is required. Tap Play, then Let’s tidy. Tap objects matching either picture list or tap Hint. Packing the final item reveals a star. Tap it to unlock the next room.
+
+To try the optional rewarded video, tap five uncovered items that do not match either active list, then tap another unmatched item. The basket offer lets you watch an ad to add two spaces until this room ends. You can also open the offer from the pause menu with a full basket. Dismissing the offer leaves the puzzle unchanged. Tap any stored item to put it back and continue for free. The game remains playable offline and when ad inventory is unavailable.
+
+Settings or Pause > Privacy & ads explains ad selection, shows available privacy choices and lets players report an ad. Ads are requested only after a player chooses to watch. The game requests non-personalized ads and does not request tracking permission. TestFlight installs with a sandbox receipt use Google’s sample rewarded unit.
 
 ## Marketing URL
 
 [Explore Tidywick](https://nearbycoder.github.io/tidywick/)
 
-## Before submitting
+## Support and privacy
+
+[Game support](https://nearbycoder.github.io/tidywick/support.html) and [Privacy policy](https://nearbycoder.github.io/tidywick/privacy.html)
+
+## Before the next submission
 
 Keep the public description in plain text. Confirm the name, signing account, territories, support contact, privacy disclosures, ratings and release version for the final binaries. The web film is intended for the marketing site. Prepare separate storefront video cuts if needed.
 

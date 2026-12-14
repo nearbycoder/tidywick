@@ -110,3 +110,15 @@ Use case: illustration-story. Create a wide landscape 16:9 artwork for the neutr
 ## The journey around the island
 
 [Campaign art prompts](CAMPAIGN-ART.md) describe the additional rooms, packing list illustrations and painted chapter endings. The gallery and shared background JPEGs have a .bytes extension so Unity can decode the compressed files on demand. The chapter cards combine six room crops into a single sheet. The larger scenes use [StreamingAssets](../Game/Assets/StreamingAssets).
+
+## App Store header and search illustration
+
+[Fig at the bay](screens/fig-at-the-bay.png) was made with built-in OpenAI ImageGen in reference-guided generation mode using Tidywick’s [Fig](../Game/Assets/Resources/Art/fig.png) and [island artwork](../site/images/hero.webp). The same text-free painting appears in the product page header and search artwork. The submitted opaque PNG is 5,244 × 2,950 pixels. The screenshots in the listing are separate captures of the game.
+
+### Final prompt
+
+Create one finished horizontal key illustration for the original cozy sorting game Tidywick. Recompose the supplied art into an expansive cinematic 16:9 landscape with crisp fine painted detail. This is new text-free promotional art for Apple’s universal product page and search placements.
+
+Use the first reference for the exact identity of Fig and the second for the island, palette and illustration style. Preserve Fig’s design precisely, a round, small fluffy orange tabby with ginger forehead stripes, large dark brown eyes with glints, small pink nose, ivory muzzle and cheek ruff, cream paws, and the same deep teal neckerchief with its little brass five-point star clasp.
+
+Frame a wide storybook view with Fig AT THE HORIZONTAL CENTER of the picture, his eyes at 38% down from the top. Both ears, entire head and whiskers should fit between 38% and 62% of image width. Keep face, ears, scarf clasp and front paws together within the central third of the picture. He has a bright curious expression and tilts his head, peering over a low oval woven sorting basket, tucking a luminous warm yellow star among a pink scallop shell, folded blue gingham and a little wooden sailboat. Silhouette his face against an open patch of soft sky so it reads when tiny. Give the scene a real foreground, middle distance and distant shore. In the left background place the white lighthouse with red stripe, connected cottage, flowering hydrangeas on the sunlit headland, and a winding path. To the right a turquoise sun-flecked sea, a low harbor pier, tiny sails and distant cliffs. Daisy-dotted coastal grasses and small wildflowers across the lower front edge with soft shapes behind them. Soft cotton clouds, soft summer sky, warm amber sunlight in fine fur, teal shadows. A polished, painterly gouache-and-colored-pencil children's book cover, textured brush strokes and warm edge light exactly like the references. Generous detailed scenery on both sides of the centered kitten so normal screen crops work well. Full bleed with no framing. One cat only. No writing, title, logo, lettering, artist signature, border, graphics, UI or watermark. No collage or multiple panels.

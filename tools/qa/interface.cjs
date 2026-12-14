@@ -83,6 +83,36 @@ async function site(page, base) {
   console.log('Passed the gallery, books, music box, film, captions and audio controls')
 }
 
+async function helpPages(page, base) {
+  const original = page.viewportSize()
+  for (const name of ['support', 'privacy'])
+    assert.equal(await page.locator('footer a[href="' + name + '.html"]').count(), 1)
+  await page.locator('footer a[href="privacy.html"]').click()
+  assert.equal(await page.locator('h1').textContent(), 'Privacy & ad choices')
+  await page.goto(base + 'privacy.html#choices')
+  await page.locator('#choices').waitFor()
+  for (const name of ['privacy','support']) {
+    if (name === 'support') {
+      await page.locator('a[href="support.html#report"]').click()
+      await page.locator('#report').waitFor()
+      assert.equal(await page.locator('h1').textContent(), 'Game support')
+    }
+    await page.evaluate(()=>document.fonts.ready)
+    assert(await page.locator('main a[href^="mailto:"]').count() > 0)
+    for (const width of [320,390,768,1024,1280]) {
+      await page.setViewportSize({width,height:800})
+      const fits = await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth + 1 &&
+        Array.from(document.links).every(link=>{
+          const r = link.getBoundingClientRect()
+          return r.left >= -1 && r.right <= innerWidth + 1 && r.height > 0
+        }))
+      assert(fits, name + ' links must fit at ' + width + 'px')
+    }
+  }
+  await page.setViewportSize(original)
+  console.log('Passed privacy choices, support links and contact layouts')
+}
+
 async function player(page, base) {
   const view = (name, room) => page.waitForFunction(([name,room])=>{
     const d = document.querySelector('#unity')?.dataset
@@ -202,6 +232,7 @@ run(async browser=>{
   page.on('console', m=>{ if (/Unhandled|Exception|abort\(/i.test(m.text())) failures.push(m.text().slice(0,180)) })
   try {
     await site(page,base)
+    await helpPages(page,base)
     await player(page,base)
     assert.deepEqual(failures,[])
   } catch(e) {

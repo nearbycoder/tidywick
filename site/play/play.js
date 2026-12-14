@@ -9,7 +9,7 @@ let failed = false
 canvas.addEventListener('contextmenu', event => event.preventDefault())
 const dir = 'Build/Tidywick.'
 const version = '0.3.0'
-const buildFile = file => dir + file + '?v=' + version
+const buildFile = file => dir + file + '?v=' + version + '-1'
 function failure(error) {
   console.error(error)
   failed = true

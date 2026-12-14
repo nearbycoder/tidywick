@@ -1,15 +1,15 @@
-# Tidywick 0.3.0
+# Tidywick releases
 
 [Play on GitHub Pages](https://nearbycoder.github.io/tidywick/play/?play=1) · [Start book two](https://nearbycoder.github.io/tidywick/play/?play=1&chapter=11) · [Watch the film](https://nearbycoder.github.io/tidywick/gameplay.mp4?v=3)
 
-The Web edition is public. The native builds are local test packages. No store submission has been made. The application ID is `com.nearbycoder.tidywick`. This build uses version 0.3.0 and mobile build number 3.
+The [Web edition](https://nearbycoder.github.io/tidywick/) is public. The iPhone and iPad release is version 1.0, build 5, submitted for App Review with manual release. See the [Apple release record](APPLE.md) for signing, TestFlight, advertising, availability and screenshots. Web, desktop and Android use version 0.3.0. The Android test packages use build number 3. The application ID is `com.nearbycoder.tidywick`.
 
 ## What has been exercised
 
 | Target | Build and checks | Remaining before a public native release |
 | --- | --- | --- |
 | Web | The staged Web player cleared all 120 rooms and 31,320 pickups in order using browser touch events. The public player passed phone and desktop runs in Inn Lobby and Paper Mill, plus keyboard, album, music box, film and save tests. Safari on the iPhone simulator exercised the live game, rotation, film and music box. | Check low-memory physical phones and slow connections. The player fetches new room art as you play, so it needs a connection. |
-| iOS | The device and Simulator projects both compile for ARM64. The iPhone simulator cleared all 1,512 pieces in the six-room lighthouse chapter, collected six notes and replayed the song. Additional iPhone and iPad runs covered inspection, hints, zoom, book changes, rotation and relaunch. | Configure the intended developer team, sign a device archive, test real iPhones and iPads, then use [TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/). |
+| iPhone and iPad | The signed archive passed upload processing and is in internal TestFlight. Simulator tests exercised a full chapter, rotation, basket rewards, privacy, undo, restart and relaunch. Layout checks cover both Duo sizes, including a simulated resize. | Test on hardware, including the Duo hinge, then review Apple’s decision and release manually. Link the public listing in AdMob. |
 | Android | ARM64 test APK and Android App Bundle. The Android emulator restored a 0.2 save, packed items, undid a move, changed chapters and restored the new position after a cold start. A separate tablet run covered the wide layout and Painted Pier. | Use a release key and [Android app signing](https://developer.android.com/studio/publish/app-signing) for the bundle. Run [Google Play testing](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en) and check real devices. |
 | macOS | Universal ARM64 and x86-64 player. A separate QA player finished all 120 rooms, all 20 endings and all 31,320 pickups. The local build has an ad hoc signature. | Test both processor families and [sign and notarize](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) for public distribution. |
 | Windows | x86-64 player package. Its compiled game logic cleared 120 rooms and restored a mid-room save in each. | Run the native window, rendering, audio, keyboard and persistence checks on Windows. |
@@ -41,10 +41,11 @@ The following commands produce local desktop and Android packages, including an 
 ./tools/build.sh android
 ./tools/build.sh bundle
 ./tools/check-desktop.sh
+python3 tools/qa/check-ad-targets.py
 ./tools/pack.sh macOS Windows Linux Android Web
 ```
 
-To compile the iOS simulator build on Apple silicon, use the simulator SDK with the generated simulator project. The default packaging path matches this command. Set SIMULATOR_APP to point to an alternate Simulator app.
+For a signed device archive or an upload, see [Apple builds](APPLE.md#archive-and-upload). To compile the iOS simulator build on Apple silicon, use the simulator SDK with the generated simulator project. The default packaging path matches this command. Set SIMULATOR_APP to point to an alternate Simulator app.
 
 ```sh
 ./tools/build.sh simulator
@@ -65,11 +66,11 @@ xcodebuild -project Builds/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
 ```
 
-The packages and SHA256SUMS live in `Builds/Packages/0.3.0`. The Web ZIP contains both the marketing site and player. Serve the unpacked files over HTTP or HTTPS. Directly opening the HTML from disk will prevent the browser from fetching parts of the Unity build.
+The packages and SHA256SUMS live in `Builds/Packages/0.3.0` for Web, desktop and Android. The Apple Simulator package uses its own version under `Builds/Packages/1.0`. The Web ZIP contains both the marketing site and player. Serve the unpacked files over HTTP or HTTPS. Directly opening the HTML from disk will prevent the browser from fetching parts of the Unity build.
 
 ## Regression checks
 
-- The normal editor pass checks both storybooks, inventory, touch geometry, progression, undo and journal restoration. The stress pass completed 11,942,277 checks with 500 randomized trials per room.
+- The normal editor pass checks both storybooks, inventory, touch geometry, progression, undo and journal restoration. The stress pass completed 11,976,061 checks with 500 randomized trials per room.
 - The [touch checks](../Game/Assets/Editor/TouchChecks.cs) find a path through all 31,320 pieces using the actual painted silhouettes. The [browser route](../tools/qa/play.cjs) sends those positions through the shipped input surface. A browser update test restored saved games from the earlier 60-room and 120-room builds.
 - Run `./tools/check-mac.sh` and `./tools/check-layout.sh` for the native checks. The QA player uses a temporary journal. Its scripted screenshots cover settings, guide, error, progress, inspect, zoom, map, music, endings and replay. The QA code is excluded from the shipping player.
 - The [interface test](../tools/qa/interface.cjs) exercises the gallery, short-screen music keys, film and captions, keyboard announcements, undo, reload and chapter changes. The local test interrupts three downloads and requires recovery. Use `node tools/qa/interface.cjs --live` to test the public build without injecting failures.
@@ -83,6 +84,6 @@ Keep the Unity version in BuildGame, PlayerSettings and the Web loader aligned. 
 
 ## Rollout
 
-Run `node tools/qa/share.cjs --store` to prepare the store icons, Google Play feature graphic, link preview, film, captions and [English listing](STORE.md) under Builds/Marketing. The script checks the copy lengths and leaves existing screenshots in place. Capture fresh gameplay on each target device before submission.
+Run `node tools/qa/share.cjs --store` to prepare the store icons, Google Play feature graphic, link preview, film, captions and [English listing](STORE.md) under Builds/Marketing. The script checks the copy lengths and leaves existing screenshots in place. The iOS 1.0 submission has a separate [screenshot package](APPLE.md#store-media).
 
-Start with the playable website. Watch first-time players clear the Front Hall, find an item under an overlap, use a basket slot, return an item and recover a note. Ask where they expect to find their next room. Use those observations to tune the first page and controls. Then test signed phone builds with a small group on different device sizes. Expand to desktop distribution after each operating system’s packaged app has passed the native checks above.
+Use the playable website to observe how first-time players clear the Front Hall, find an item under an overlap, return an item and recover a note. On TestFlight, ask testers to try both ways of continuing with a full basket. Expand desktop distribution after each packaged app has passed the native checks above.
