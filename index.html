@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Tidywick · A cozy sorting game by the sea</title>
-  <meta name="description" content="Join Fig the cat in a seaside hidden-object adventure. Sort hundreds of little things, find singing stars and help the lantern boats home. Play for free in your browser.">
+  <meta name="description" content="Help Fig the cat tidy 120 illustrated rooms, each with over 200 hidden objects. Find singing stars and bring the lantern boats home. Play free in your browser.">
   <meta name="theme-color" content="#fff8e7">
   <meta property="og:title" content="Tidywick · A cozy sorting game by the sea">
   <meta property="og:description" content="A ginger cat, a very full basket and a lighthouse that needs you. Play Tidywick in your browser.">
@@ -15,9 +15,10 @@
   <link rel="icon" href="images/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="images/icon.png">
   <link rel="preload" href="fonts/Nunito-Black.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <script src="island.js" defer></script>
-  <script src="site.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="island.js?v=2" defer></script>
+  <script src="rooms.js?v=2" defer></script>
+  <script src="site.js?v=2" defer></script>
 </head>
 <body id="top">
   <svg xmlns="http://www.w3.org/2000/svg" class="library" aria-hidden="true">
@@ -52,7 +53,7 @@
         <p>A cozy sorting game by the sea</p>
         <div class="actions">
           <a href="play/?play=1" class="button primary"><svg class="ico"><use href="#play"/></svg>Play now</a>
-          <a href="gameplay.mp4" class="button" id="watch" aria-haspopup="dialog"><svg class="ico"><use href="#film"/></svg>Gameplay</a>
+          <a href="gameplay.mp4?v=2" class="button" id="watch" aria-haspopup="dialog"><svg class="ico"><use href="#film"/></svg>Gameplay</a>
         </div>
       </div>
       <div class="glints" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -81,13 +82,21 @@
             <span class="divider" aria-hidden="true"><span><svg class="ico"><path d="m8 6-6 6 6 6m8-12 6 6-6 6"/></svg></span></span>
             <input type="range" id="reveal" min="0" max="100" value="57" aria-label="Compare the messy room with the tidy room">
           </div>
-          <figcaption>Slide to tidy the front hall</figcaption>
+          <figcaption>
+            <button class="round" type="button" id="previous-room" aria-label="Show previous room"><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></button>
+            <label class="room-picker">
+              <span><strong id="room-title">1. Front Hall</strong> <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span id="room-size" aria-live="polite">Slide to tidy 216 items</span>
+              <select id="room-preview" aria-label="Preview any of the 120 rooms"></select>
+            </label>
+            <button class="round" type="button" id="next-room" aria-label="Show next room"><svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></button>
+          </figcaption>
         </figure>
         <div>
           <p class="eyebrow">How to play</p>
           <h2>What’s under <br>all that?</h2>
           <ol>
-            <li><img src="images/boat.webp" width="72" height="72" alt=""><div><h3>Spot a match</h3><p>Hunt for the pictures on either packing list. Tap an object to send it home.</p></div></li>
+            <li><img src="images/boat.webp" width="72" height="72" alt=""><div><h3>Spot a match</h3><p>Each room holds 216 to 288 objects. Find a picture from either list and tap its match.</p></div></li>
             <li><img src="images/basket.webp" width="72" height="72" alt=""><div><h3>Make a little space</h3><p>Move anything in the way to the basket. Five spare spots, unlimited undo.</p></div></li>
             <li><img src="images/star.webp" width="72" height="72" alt=""><div><h3>Listen for a star</h3><p>Every cleared room adds a note. Find all six in a chapter to hear its song.</p></div></li>
           </ol>
@@ -98,7 +107,11 @@
     <section id="chapters" class="section chapters">
       <img class="chapter-icon" src="images/beacon.webp" alt="" width="90" height="90">
       <h2>Where to, Fig?</h2>
-      <p id="scale">Choose a chapter to explore. Each one has six rooms to tidy.</p>
+      <p id="scale">120 rooms, 20 chapters. Start anywhere you like.</p>
+      <div class="books" role="group" aria-label="Choose a storybook">
+        <button type="button" aria-pressed="true">Around the island</button>
+        <button type="button" aria-pressed="false">Beyond the bay</button>
+      </div>
       <div class="atlas">
         <div class="destinations" role="group" aria-label="Choose a chapter"></div>
         <article class="chapter-panel" aria-live="polite">
@@ -134,9 +147,9 @@
   </footer>
   <dialog id="theater" aria-label="Tidywick gameplay">
     <form method="dialog"><button type="submit" class="round" aria-label="Close gameplay"><svg class="ico"><use href="#cross"/></svg></button></form>
-    <video controls playsinline preload="none" poster="images/gameplay.webp" aria-label="See Fig’s front hall cleared in a gameplay time-lapse">
-      <source src="gameplay.mp4" type="video/mp4">
-      <track default label="English" kind="captions" srclang="en" src="gameplay.vtt">
+    <video controls playsinline preload="none" poster="images/gameplay.webp?v=2" aria-label="Watch Fig clear the front hall and explore five more rooms in a gameplay time-lapse">
+      <source src="gameplay.mp4?v=2" type="video/mp4">
+      <track default label="English" kind="captions" srclang="en" src="gameplay.vtt?v=2">
     </video>
   </dialog>
 </body>

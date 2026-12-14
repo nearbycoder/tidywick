@@ -8,5 +8,15 @@ const chapters = [
   ["paint", "Painted Pier", "The children are painting a secret portrait. Why do they need quite so much orange?"],
   ["clock", "Clockwork Hill", "Every clock on the hill is a minute ahead of the tower. Mr. Tick has checked four times."],
   ["sky", "Moonrise Ridge", "Search the observatory for a way to see a comet from four inches off the ground."],
-  ["fair", "Starfall Fair", "The lantern boats are almost ready to sail. Help Fig find a captain for the first one."]
+  ["fair", "Starfall Fair", "The lantern boats are almost ready to sail. Help Fig find a captain for the first one."],
+  ["hotel", "Gullwing Inn", "A brass key slips out of the keeper’s travel book. Which room has a view of an upside-down sea?"],
+  ["rail", "The Poppy Line", "A trunk full of green shoots needs a seat on the next train. Pick a carriage with plenty of windows."],
+  ["school", "Acorn School", "The welcome song is missing a voice. Under the empty chair is a drawing of a very small blue cap."],
+  ["sun", "Sunpool Bay", "Fig gets a crown made of wafer biscuits and a castle to build before the tide comes in."],
+  ["museum", "Marble Museum", "A display stand is empty. Follow a trail of three-toed footprints through the fossil hall."],
+  ["spa", "Mistfall Springs", "A cold little gull chick has followed Pip up the mountain. Find something soft enough for a nest."],
+  ["camp", "Firefly Camp", "Connect the dots in the keeper’s book to discover why the ranger won’t mend the tent."],
+  ["snow", "Snowberry Lodge", "A green thread leads from the sled barn to the skating rink. Pip thinks it belongs to a very long scarf."],
+  ["air", "Cloudtop Harbor", "The keeper drew an airship tied to a cloud. The only way up is a balloon with a rather large hole."],
+  ["paper", "Letter Cove", "The travel book has run out of pages. Make one last paper boat and follow it home."]
 ]
