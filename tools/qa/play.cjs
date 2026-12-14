@@ -55,8 +55,8 @@ async function play(browser) {
   const center = (x, y) => press(width / 2 + x * scale, height / 2 + y * scale)
   function point({x, y, slot}) {
     if (slot < 0) return [scale * (left + x), scale * (roomY + y)]
-    if (phone) return [scale * (left + 500 + 129 * (slot - 2)), scale * (roomY + 1441)]
-    return [scale * (left + 1343 + 110 * (slot - 2)), scale * (top + 827)]
+    if (phone) return [scale * (left + 500 + 124 * (slot - 2)), scale * (roomY + 1498)]
+    return [scale * (left + 1350 + 104 * (slot - 2)), scale * (top + 803)]
   }
   const checkMove = async step => {
     await page.waitForFunction(({packed, spare}) => {
@@ -76,7 +76,7 @@ async function play(browser) {
     for (let i = start; i < start + count; i++) {
       const {key, taps} = routes[i]
       await expectView('Intro', key)
-      await center(0, 270)
+      await center(phone ? 0 : 313, phone ? 460 : 261)
       await expectView('Game', key)
       const total = Number((await state()).total)
       assert.equal(total, campaign.rooms[i].requests.length * 18)
@@ -84,7 +84,7 @@ async function play(browser) {
       if (i === start) {
         await press(...point(taps[0]))
         await checkMove(taps[0])
-        if (phone) await press(scale * (left + 87), scale * (roomY + 1422))
+        if (phone) await press(scale * (left + 87), scale * (roomY + 1479))
         else await page.keyboard.press('u')
         await checkMove({packed: 0, spare: 0})
       }
@@ -106,13 +106,13 @@ async function play(browser) {
       await proof(key + '-star')
       await press(scale * (left + 500), scale * (roomY + 744))
       await expectView('Found', key)
-      await center(150, 330)
+      await center(phone ? 150 : 460, phone ? 464 : 265)
       if (i % 6 === 5) {
         await expectView('Finale')
         await proof(key + '-end')
         if (i + 1 < start + count) {
-          if (phone) await press(width / 2 + 197 * scale, height * .52 + 606 * scale)
-          else await press((Math.max(55, width / scale * .045) + 584) * scale, height - 143 * scale)
+          if (phone) await press(width / 2 + 197 * scale, Math.min(height - 877 * scale, height * .519) + 663 * scale)
+          else await press((Math.max(62, width / scale * .043) + 590) * scale, height - 188 * scale)
         }
       } else {
         await expectView('Intro', routes[i + 1].key)

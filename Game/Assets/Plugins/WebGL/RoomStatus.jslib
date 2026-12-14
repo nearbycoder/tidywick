@@ -1,6 +1,10 @@
 // A text equivalent of the progress line for the page hosting the canvas.
 // It is deliberately one-way. The page cannot set a score or unlock a room.
 mergeInto(LibraryManager.library, {
+  TidywickFocus: function (text) {
+    var label = document.getElementById('focus-status');
+    if (label) label.textContent = UTF8ToString(text);
+  },
   TidywickStatus: function (room, state, packed, total, basket, message) {
     var canvas = Module.canvas;
     canvas.dataset.room = UTF8ToString(room);

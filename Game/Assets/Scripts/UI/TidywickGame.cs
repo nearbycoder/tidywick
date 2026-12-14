@@ -10,7 +10,7 @@ namespace Tidywick
     public sealed partial class TidywickGame : MonoBehaviour
     {
         enum View { Cover, Game, Finale }
-        enum Sheet { None, Intro, Menu, How, Rooms, Chapters, Restart, Found, Memory }
+        enum Sheet { None, Intro, Menu, How, Rooms, Chapters, Restart, Found, Memory, Songs }
 
         Island island;
         Journal save;
@@ -45,9 +45,7 @@ namespace Tidywick
         static Color C(uint rgb, float alpha = 1) => new Color32(
             (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, (byte)(alpha * 255));
         static readonly Color Ink = C(0x154D50), Muted = C(0x507170), Cream = C(0xFFF9E9),
-            Coral = C(0xEB603E), Red = C(0xAD4129), Teal = C(0x167875), Deep = C(0x105654),
-            Yellow = C(0xFFBF43), Line = C(0xE8CF9F), Sand = C(0xF7E9C8), Green = C(0x228166),
-            Shadow = C(0x3A2516, .24f), White = Color.white;
+            Red = C(0xAD4129), Teal = C(0x167875), Yellow = C(0xFFBF43), White = Color.white;
 
         void Awake()
         {
@@ -64,6 +62,8 @@ namespace Tidywick
             save = Journal.Read(island);
 #endif
             score = new Score(gameObject, island, save);
+            score.Chimed += NotePlayed;
+            score.SongFinished += () => { if (sheet == Sheet.Songs || view == View.Finale) dirty = true; };
 
             canvas = new GameObject("Tidywick", typeof(Canvas)).GetComponent<Canvas>();
             canvas.transform.SetParent(transform, false);
@@ -99,11 +99,12 @@ namespace Tidywick
 
         void Layout()
         {
+            CancelGesture();
             lastWidth = Screen.width;
             lastHeight = Screen.height;
             safe = Screen.safeArea;
             if (safe.width <= 0 || safe.height <= 0) safe = new Rect(0, 0, lastWidth, lastHeight);
-            wide = safe.width / safe.height >= 1.14f;
+            wide = safe.width / safe.height >= 1.015f;
             float scale = wide ? Mathf.Min(safe.width / 1680, safe.height / 1330)
                                 : Mathf.Min(safe.width / 1000, safe.height / 1850);
             scale = Mathf.Max(.05f, scale);
@@ -114,7 +115,7 @@ namespace Tidywick
             full = new Rect(-safe.xMin / scale, -(lastHeight - safe.yMax) / scale, lastWidth / scale, lastHeight / scale);
             width = safe.width / scale;
             height = safe.height / scale;
-            left = (width - (wide ? 1640 : 1000)) / 2;
+            left = (width - (wide && !Spread ? 1640 : 1000)) / 2;
             top = (height - (wide ? 1250 : 1850)) / 2;
             roomRect = new Rect(left, top + (wide ? 0 : 315), 1000, 1250);
             Place(clip.root, roomRect);
@@ -129,7 +130,12 @@ namespace Tidywick
             if (message != null && Time.unscaledTime >= messageEnd) { message = null; dirty = true; }
             if (suggested != -1 && Time.unscaledTime > suggestedUntil) { suggested = -1; dirty = true; }
             if (dirty) Draw();
-            if (loading) return;
+            if (loading)
+            {
+                effects.Begin();
+                effects.End();
+                return;
+            }
 #if !TIDYWICK_VERIFY_PLAYER
             ReadInput();
 #endif
@@ -141,6 +147,7 @@ namespace Tidywick
         {
             dirty = false;
             targets.Clear();
+            notesFirst = -1;
             destinations.Clear();
             scene.Begin(); panel.Begin(); table.Begin(); modal.Begin();
             clip.root.gameObject.SetActive(view == View.Game);
@@ -162,10 +169,9 @@ namespace Tidywick
 
         void Show(Sheet next)
         {
+            if (sheet == Sheet.Songs && next != sheet) score.StopSong();
             sheet = next;
-            selected = -1;
-            hovered = -1;
-            pressed = -1;
+            CancelGesture();
             flights.Clear();
             dirty = true;
         }

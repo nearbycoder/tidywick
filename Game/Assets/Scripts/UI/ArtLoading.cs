@@ -11,13 +11,14 @@ namespace Tidywick
         Texture2D roomImage, endingImage;
         int endingChapter = -1;
         int pendingRoom;
-        bool pendingReplay;
+        bool pendingReplay, pendingEnding;
         string sheetKey;
 
         void Prepare(int index, bool replay)
         {
             if (loading) return;
             pendingRoom = index;
+            pendingEnding = false;
             pendingReplay = replay;
             StartCoroutine(LoadRoom());
         }
@@ -28,10 +29,19 @@ namespace Tidywick
             if (chapter != 0 && (endingChapter != chapter || !endingImage))
             {
                 pendingRoom = last;
+                pendingEnding = true;
+                loadFailed = false;
                 loading = true;
                 dirty = true;
                 Texture2D painting = null;
                 yield return Fetch("endings/" + island.chapters[chapter].key + ".jpg", false, t => painting = t);
+                if (!painting)
+                {
+                    loading = false;
+                    loadFailed = true;
+                    dirty = true;
+                    yield break;
+                }
                 if (endingImage) Destroy(endingImage);
                 endingImage = painting;
                 endingChapter = chapter;
@@ -106,22 +116,29 @@ namespace Tidywick
             else Destroy(texture);
         }
 
+        void Retry()
+        {
+            if (pendingEnding) ShowEnding(pendingRoom / Island.ChapterSize);
+            else Prepare(pendingRoom, pendingReplay);
+        }
+
         void DrawLoad()
         {
             targets.Clear();
-            modal.Shape(full, C(0x194B4B, .78f));
-            var r = SheetRect(788, loadFailed ? 495 : 351);
-            Card(modal, r);
-            modal.Picture("fig", Box(r.center.x, r.y + 92, 177));
-            modal.Label(loadFailed ? "Couldn’t open this room" : island.rooms[pendingRoom].name,
-                At(r, 0, 183, r.width, 83), 49, Ink, Face.Title);
-            modal.Label(loadFailed ? "Check your connection and try again." : "Gathering the little things…",
-                At(r, 0, 266, r.width, 56), 33, Ink);
-            if (loadFailed)
-            {
-                Button(modal, At(r, 48, 353, 326, 92), "Back", () => { loadFailed = false; dirty = true; }, false, Mark.Back);
-                Button(modal, At(r, 412, 353, 326, 92), "Try again", () => Prepare(pendingRoom, pendingReplay), true, Mark.Restart);
-            }
+            modal.Shape(full, C(0x0A303A, .81f));
+            var r = SheetRect(811, loadFailed ? 546 : 387);
+            var room = island.rooms[pendingRoom];
+            string title = pendingEnding ? room.chapter.ending : room.name;
+            PaperPage(modal, r, .86f);
+            modal.Landmark(pendingRoom / Island.ChapterSize, Box(r.center.x, r.y + 53, 245));
+            modal.Label(loadFailed ? "Couldn’t open " + title : title,
+                Across(r, 177, 80, 64), 49, Ink, Face.Title);
+            modal.Label(loadFailed ? "Check your connection and try again." :
+                pendingEnding ? "Opening the last page…" : "Gathering the little things…",
+                Across(r, 258, 70, 59), 35, Teal);
+            if (!loadFailed) return;
+            Button(modal, At(r, 61, 358, 309, 113), "Back", Back, Enamel.Ivory);
+            Button(modal, At(r, 396, 358, 353, 113), "Try again", Retry, Enamel.Orange, Pin.Restart);
         }
     }
 }

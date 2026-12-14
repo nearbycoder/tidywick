@@ -13,6 +13,18 @@ namespace Tidywick
 
     public enum Face { Body, Bold, Title }
 
+    // The first two rows contain tools. The next 20 cells are in chapter
+    // order. The last twelve are stationery and little nautical keepsakes.
+    public enum Pin
+    {
+        Pause, Help, Close, Settings, Undo, Hint, Zoom, Less,
+        Map, Music, Sound, Motion, Restart, Home, Star, Lock,
+        FirstPort, Book = 36, Compass, Letter, Parcel, Clip, Tack,
+        Seal, Pen, Check, Boat, Paw, Shell
+    }
+
+    public enum Pose { Curious, Welcome, Happy, Rest }
+
     // All coordinates use a top-left origin. Each layer reuses a small set
     // of graphics rather than allocating a new hierarchy after every tap.
     public sealed class CanvasKit
@@ -20,9 +32,37 @@ namespace Tidywick
         public readonly RectTransform root;
         readonly List<Paper> papers = new List<Paper>();
         readonly List<RawImage> images = new List<RawImage>();
+        readonly List<Image> frames = new List<Image>();
         readonly List<Text> labels = new List<Text>();
-        int nPapers, nImages, nLabels;
+        int nPapers, nImages, nLabels, nFrames;
+        readonly List<RectTransform> painted = new List<RectTransform>();
+        int generation;
+
+        // Move an illustrated button and its lettering together without
+        // rebuilding the canvas. Never move its logical hit area with it.
+        public readonly struct Group
+        {
+            readonly CanvasKit layer;
+            readonly int first, last, stamp;
+            public bool Available => layer != null && stamp == layer.generation;
+            public Group(CanvasKit kit, int from)
+            {
+                layer = kit;
+                first = from;
+                last = layer.painted.Count;
+                stamp = kit.generation;
+            }
+            public void Slide(float amount)
+            {
+                if (!Available) return;
+                for (int i = first; i < last; i++)
+                    layer.painted[i].anchoredPosition += Vector2.up * amount;
+            }
+        }
+        public int Cursor => painted.Count;
+        public Group Since(int start) => new Group(this, start);
         static readonly Dictionary<string, Texture2D> Textures = new Dictionary<string, Texture2D>();
+        static readonly Dictionary<string, Sprite> Frames = new Dictionary<string, Sprite>();
         public static Texture2D Sheet { get; private set; }
         static readonly Font[] Fonts = new Font[3];
 
@@ -86,15 +126,22 @@ namespace Tidywick
             result.gameObject.SetActive(true);
             result.transform.SetAsLastSibling();
             Place(result.rectTransform, bounds, angle);
+            painted.Add(result.rectTransform);
             return result;
         }
 
-        public void Begin() { nPapers = nImages = nLabels = 0; }
+        public void Begin()
+        {
+            nPapers = nImages = nLabels = nFrames = 0;
+            generation++;
+            painted.Clear();
+        }
 
         public void End()
         {
             Retire(papers, nPapers);
             Retire(images, nImages);
+            Retire(frames, nFrames);
             Retire(labels, nLabels);
         }
 
@@ -111,12 +158,12 @@ namespace Tidywick
         }
 
         public Text Label(string words, Rect rect, int size, Color color, Face style = Face.Body,
-            TextAnchor alignment = TextAnchor.MiddleCenter, bool wrap = false)
+            TextAnchor alignment = TextAnchor.MiddleCenter, bool wrap = false, float angle = 0)
         {
             int font = (int)style;
             if (!Fonts[font]) Fonts[font] = Resources.Load<Font>("Fonts/" +
                 (style == Face.Title ? "Fraunces-ExtraBold" : style == Face.Bold ? "Nunito-Black" : "Nunito-Bold"));
-            var text = Take(labels, ref nLabels, rect);
+            var text = Take(labels, ref nLabels, rect, angle);
             text.font = Fonts[font];
             text.fontSize = size;
             text.horizontalOverflow = wrap ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
@@ -127,8 +174,51 @@ namespace Tidywick
             text.lineSpacing = 1.02f;
             text.color = color;
             text.text = words;
+            // Keep the manuscript readable as names grow, including the
+            // longest note titles. Measure the real glyphs in the chosen face.
+            if (!wrap && text.preferredWidth > rect.width)
+                text.fontSize = Mathf.Max(1, Mathf.FloorToInt(size * rect.width / text.preferredWidth));
+            if (wrap)
+                while (text.fontSize > size * .7f && text.preferredHeight > rect.height)
+                    text.fontSize--;
             return text;
         }
+
+        // Nine-slicing keeps the brass caps, stitched corners and beveled
+        // edges at their painted aspect ratio regardless of the label width.
+        public Image Frame(string name, Rect rect, float edgeScale = 1, float angle = 0, Color? tint = null)
+        {
+            if (!Frames.TryGetValue(name, out var sprite) || !sprite)
+            {
+                var tex = Art(name);
+                Vector4 border = name == "logbook" ? new Vector4(102, 128, 102, 128) :
+                    name == "paper" ? new Vector4(90, 106, 106, 90) :
+                    new Vector4(76, 0, 76, 0);
+                sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), Vector2.one * .5f, 100, 0,
+                    SpriteMeshType.FullRect, border);
+                Frames[name] = sprite;
+            }
+            var image = Take(frames, ref nFrames, rect, angle);
+            image.sprite = sprite;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 1f / edgeScale;
+            image.color = tint ?? Color.white;
+            return image;
+        }
+
+        public RawImage Badge(Pin pin, Rect r, float angle = 0, Color? tint = null)
+        {
+            int i = (int)pin;
+            return Picture("hardware", r, tint, angle, new Rect(i % 8 / 8f, 1f - (i / 8 + 1) / 6f, 1f / 8, 1f / 6));
+        }
+
+        public RawImage Landmark(int chapter, Rect r, float angle = 0) =>
+            Badge((Pin)((int)Pin.FirstPort + chapter), r, angle);
+
+        public RawImage Fig(Pose pose, Rect r, float angle = 0) =>
+            Picture("fig-poses", r, null, angle, Cell((int)pose, 2));
+
+        public RawImage Pocket(int id, Rect r) => Picture("pockets", r, uv: Cell(id, 2));
 
         public RawImage Picture(string name, Rect rect, Color? tint = null, float angle = 0, Rect? uv = null)
         {

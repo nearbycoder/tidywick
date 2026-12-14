@@ -13,6 +13,13 @@ namespace Tidywick
         {
             Application.logMessageReceived += AbortOnError;
             yield return null;
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-tidyScreens") >= 0)
+            {
+                yield return InspectScreens();
+                Debug.Log("TIDYWICK SCREENS PASS");
+                Application.Quit(0);
+                yield break;
+            }
             OpenRooms();
             OpenChapters();
             yield return null;
@@ -62,6 +69,118 @@ namespace Tidywick
             Require(sheet == Sheet.Chapters, "return to journal", save.current);
             Debug.Log($"TIDYWICK PLAYER PASS / {save.Stars} rooms, {taps} moves.");
             Application.Quit(0);
+        }
+
+        IEnumerator InspectScreens()
+        {
+            yield return Proof("cover");
+            OpenMenu();
+            yield return ScreenProof("settings");
+            Show(Sheet.None);
+            OpenLibrary();
+            yield return ScreenProof("atlas");
+            OpenSongs(0);
+            yield return ScreenProof("locked-tune");
+            PlayKey(4);
+            Require(lockedKey && !score.IsRinging, "locked note", save.current);
+            CloseSongs();
+            Require(sheet == Sheet.Chapters, "return to map", save.current);
+            BrowseBook(1);
+            yield return ScreenProof("books");
+            browseChapter = island.chapters.Length - 1;
+            Browse(0);
+            yield return ScreenProof("chapters");
+            StartChapter(0);
+            while (loading) yield return null;
+            yield return ScreenProof("intro");
+            BeginRoom();
+            yield return ScreenProof("game");
+            int item = board.Hint();
+            var point = ScreenItem(item).center;
+            Press(point);
+            pressStart -= 1;
+            Drag(point);
+            Require(inspecting && inspected >= 0, "loupe", save.current);
+            yield return ScreenProof("inspect");
+            Release(point);
+            Require(!board.CanUndo && !inspecting, "inspection leaves the room intact", save.current);
+            ChoosePiece(Vector2.right);
+            Require(selected >= 0 && targets[selected].item >= 0, "arrow navigation", save.current);
+            MoveFocus(1);
+            Require(selected >= 0 && targets[selected].item < 0, "tab out of pile", save.current);
+            CancelGesture();
+            Hint();
+            yield return ScreenProof("clue");
+            ClearMessage();
+            OpenMenu();
+            yield return ScreenProof("menu");
+            Help();
+            yield return ScreenProof("guide");
+            Show(Sheet.Restart);
+            yield return ScreenProof("restart");
+            Show(Sheet.None);
+            for (int i = 0; i < 47; ++i) board.Tap(board.Hint());
+            ClearMessage();
+            yield return ScreenProof("progress");
+            ToggleZoom();
+            yield return ScreenProof("zoom");
+            ResetZoom();
+            OpenRooms();
+            yield return ScreenProof("saved");
+            Show(Sheet.None);
+            loadFailed = true;
+            dirty = true;
+            yield return ScreenProof("error");
+            loadFailed = false;
+            for (int i = 0; i < Island.ChapterSize; ++i)
+            {
+                while (loading) yield return null;
+                BeginRoom();
+                while (!board.Clear) board.Tap(board.Hint());
+                dirty = true;
+                if (i == 0) yield return ScreenProof("clear");
+                FindStar();
+                if (i == 0) yield return ScreenProof("found");
+                if (i == 5) yield return ScreenProof("complete");
+                Advance();
+            }
+            while (loading) yield return null;
+            yield return ScreenProof("finale");
+            OpenRooms();
+            yield return ScreenProof("finished");
+            OpenSongs(0);
+            yield return ScreenProof("music");
+            PlayKey(3);
+            yield return ScreenProof("music-key");
+            Require(chime == 3 && !lockedKey, "play a note", save.current);
+            BrowseSongs(1);
+            SongRooms();
+            Require(sheet == Sheet.Rooms && browseChapter == 1, "rooms from music box", save.current);
+            Browse(-1);
+            memory = 3;
+            Show(Sheet.Memory);
+            yield return ScreenProof("memory");
+            StartChapter(19);
+            while (loading) yield return null;
+            yield return ScreenProof("letter");
+            BeginRoom();
+            yield return ScreenProof("last");
+        }
+
+        IEnumerator ScreenProof(string key)
+        {
+            yield return null;
+            for (int i = 0; i < targets.Count; i++)
+            {
+                var target = targets[i];
+                if (target.item >= 0) continue;
+                string context = key + " / " + target.description;
+                Require(!string.IsNullOrEmpty(target.description), "unlabeled control on " + context, save.current);
+                Require(new Rect(0, 0, width, height).Contains(target.rect.center),
+                    "unreachable control on " + context, save.current);
+                Require(TargetAt(target.rect.center) == i, "overlap on " + context, save.current);
+            }
+            yield return Proof(key);
         }
 
         static void Require(bool condition, string test, int i)

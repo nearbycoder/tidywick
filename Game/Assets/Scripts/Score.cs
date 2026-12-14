@@ -12,6 +12,9 @@ namespace Tidywick
         readonly Journal prefs;
         readonly MonoBehaviour host;
         Coroutine phrase;
+        public bool IsRinging => phrase != null;
+        public event System.Action<int> Chimed;
+        public event System.Action SongFinished;
 
         public Score(GameObject owner, Island island, Journal prefs)
         {
@@ -67,7 +70,11 @@ namespace Tidywick
         public void Pocket() => Sound("pocket");
         public void Soft() => Sound("soft");
         public void Pack(bool complete, int count) => Sound(complete ? "packed" : "pack", count % 2 == 0 ? .9f : 1);
-        public void Arrive(int index) => Sound("star" + island.rooms[index].pitch, .76f);
+        public void Arrive(int index)
+        {
+            Sound("star" + island.rooms[index].pitch, .76f);
+            Chimed?.Invoke(index);
+        }
 
         public void StopSong()
         {
@@ -78,7 +85,7 @@ namespace Tidywick
         public void Song(int first, int notes)
         {
             StopSong();
-            if (!prefs.silent) phrase = host.StartCoroutine(Ring(first, notes));
+            if (notes > 0) phrase = host.StartCoroutine(Ring(first, notes));
         }
 
         IEnumerator Ring(int first, int notes)
@@ -89,6 +96,7 @@ namespace Tidywick
                 yield return new WaitForSecondsRealtime(i % 6 == 5 ? .94f : i % 6 == 2 ? .56f : .37f);
             }
             phrase = null;
+            SongFinished?.Invoke();
         }
     }
 }

@@ -37,7 +37,7 @@ namespace Tidywick.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             PlayerSettings.companyName = "nearbycoder";
             PlayerSettings.productName = "Tidywick";
-            PlayerSettings.bundleVersion = "0.2.0";
+            PlayerSettings.bundleVersion = "0.3.0";
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, Bundle);
@@ -46,8 +46,8 @@ namespace Tidywick.Editor
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.Android.bundleVersionCode = 2;
-            PlayerSettings.iOS.buildNumber = "2";
+            PlayerSettings.Android.bundleVersionCode = 3;
+            PlayerSettings.iOS.buildNumber = "3";
             PlayerSettings.iOS.targetOSVersionString = "15.0";
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 1280;
