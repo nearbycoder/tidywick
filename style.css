@@ -322,12 +322,14 @@ body:has(dialog[open]){overflow:hidden}
   .destinations button img{height:78px}
   .destinations button span{font-size:14px;left:4px}
   .destinations button strong{font-size:14px;min-height:3.1em;padding-inline:1em}
-  .duet{gap:56px;text-align:center;padding-block:67px 118px}
+  .duet{gap:32px;text-align:center;padding-block:49px 96px}
   .listen{grid-row:1}
   .listen p{margin-inline:auto}
   .listen br{display:none}
+  #listen{margin-top:1.12em}
   .instrument{width:min(94%,450px);transform:translateX(4%)}
   .instrument>p{font-size:clamp(16px,5.1vw,25px)}
+  .keys button::before{content:"";position:absolute;inset:-7px 0}
   .faq{padding-top:39px}
   .faq .chapter-icon{width:96px}
   .farewell{min-height:425px}
@@ -357,6 +359,14 @@ body:has(dialog[open]){overflow:hidden}
   .title-block{top:68px;width:76%}
   .actions{margin-top:16px;gap:10px}
   .actions .button{min-height:47px;padding-inline:1.15em}
+  .duet{gap:22px;padding-block:42px 88px}
+  .listen h2{font-size:clamp(32px,9.8vw,39px)}
+  .listen h2+p{font-size:16px;line-height:1.45;margin-top:.8em}
+  #listen{margin-top:.9em}
+}
+@media(max-height:620px) and (max-width:600px){
+  .song{scroll-margin-top:-1rem}
+  .duet{padding-top:38px}
 }
 @media(max-height:540px) and (min-aspect-ratio:11/10){
   .hero{height:100svh;min-height:53vw}
