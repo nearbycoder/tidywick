@@ -29,6 +29,19 @@ package() {
     Android)
       cp Builds/Android/Tidywick.apk "$tmp/$name-arm64-test.apk"
       ;;
+    Simulator)
+      local app="${SIMULATOR_APP:-.work/sim-data/Build/Products/Release-iphonesimulator/Tidywick.app}"
+      test -x "$app/Tidywick"
+      [[ "$(plutil -extract CFBundleSupportedPlatforms.0 raw "$app/Info.plist")" == iPhoneSimulator ]]
+      [[ "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" == "$version" ]]
+      ditto -c -k --keepParent "$app" "$tmp/$name.zip"
+      ;;
+    Web)
+      node tools/qa/verify-site.cjs
+      (cd site && zip -qr "$tmp/$name.zip" .nojekyll *.html *.css *.js *.vtt *.mp3 *.mp4 fonts images notes \
+        play/index.html play/game.webmanifest play/play.js play/start.css play/Build play/StreamingAssets \
+        -x '*/.DS_Store' '*/._*')
+      ;;
     *) echo "Unknown platform $target" >&2; exit 2 ;;
   esac
   for file in "$tmp/$name"*; do

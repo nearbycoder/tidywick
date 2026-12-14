@@ -5,7 +5,9 @@
   "scripts": {
     "test": "node play.cjs",
     "campaign": "node play.cjs --all",
-    "site": "node verify-site.cjs"
+    "site": "node verify-site.cjs",
+    "interface": "node interface.cjs",
+    "film": "node tour.cjs && node encode-tour.cjs"
   },
   "devDependencies": {
     "playwright-core": "1.66.0",

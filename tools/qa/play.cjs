@@ -2,15 +2,11 @@
 // commands in the player. Its accessibility text reports the resulting state.
 const assert = require('node:assert/strict')
 const path = require('node:path')
-const fs = require('node:fs')
-const { chromium } = require('playwright-core')
+const {root, loadSite, run} = require('./browser.cjs')
 
-const root = path.resolve(__dirname, '../..')
-const site = path.join(root, 'site')
 const args = process.argv.slice(2)
 const live = args.includes('--live')
 const phone = !args.includes('--desktop')
-const base = live ? 'https://nearbycoder.github.io/tidywick/' : 'https://tidywick.test/tidywick/'
 const option = (name, fallback) => Number(args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1] ?? fallback)
 const campaign = require('../../Game/Assets/Resources/Content/island.json')
 const routes = require('../../.work/routes.json').rooms
@@ -36,16 +32,7 @@ async function play(browser) {
   page.on('console', m => {
     if (/Unhandled|Exception|abort\(|error CS/i.test(m.text())) errors.push(m.text().slice(0, 300))
   })
-  if (!live) {
-    await page.route('https://tidywick.test/**', async route => {
-      const pathname = decodeURIComponent(new URL(route.request().url()).pathname)
-      const file = path.resolve(site, pathname.replace(/^\/tidywick\//, ''), pathname.endsWith('/') ? 'index.html' : '')
-      if (!file.startsWith(site + path.sep) || !fs.existsSync(file)) {
-        return route.fulfill({status: 404, body: 'Missing staged game file'})
-      }
-      return route.fulfill({path: file})
-    })
-  }
+  const base = await loadSite(page, live)
   const state = () => page.locator('#unity').evaluate(canvas => ({ ...canvas.dataset }))
   const expectView = (view, key) => page.waitForFunction(([view, key]) => {
     const d = document.querySelector('#unity')?.dataset
@@ -127,8 +114,4 @@ async function play(browser) {
   }
 }
 
-async function main() {
-  const browser = await chromium.launch({channel: 'chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']})
-  try { await play(browser) } finally { await browser.close() }
-}
-main().catch(e => { console.error(e); process.exitCode = 1 })
+run(play).catch(e => { console.error(e); process.exitCode = 1 })

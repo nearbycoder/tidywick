@@ -1,0 +1,40 @@
+@font-face{font-family:Nunito;src:url(../fonts/Nunito-Black.woff2) format("woff2");font-weight:900;font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#103e47;color:#144e52;font:900 18px/1.35 Nunito,system-ui;overflow:hidden}
+#game{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+canvas{width:100%;height:100%;display:block;border:0;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.reader{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#loading{
+  position:fixed;inset:0;z-index:1;display:grid;place-items:center;overflow:auto;
+  background:#80d4d5 url('../images/desk/chart.webp') center/cover no-repeat;
+  padding:max(env(safe-area-inset-top),12px) 0 max(env(safe-area-inset-bottom),12px);
+  transition:opacity .26s
+}
+.launch{display:grid;justify-items:center;width:min(93vw,520px);gap:clamp(42px,11vh,112px);filter:drop-shadow(0 5px 10px #27494328)}
+.title{width:min(83%,49vh);height:auto;filter:drop-shadow(0 3px 0 #fffbe4b5)}
+.packing{
+  width:100%;text-align:center;background:url('../images/desk/paper.webp') center/100% 100% no-repeat;
+  position:relative;padding:clamp(64px,9vh,96px) 11% 36px;
+  display:grid;justify-items:center;align-content:center;gap:1.2em
+}
+#fig{position:absolute;width:clamp(104px,17vh,149px);height:auto;bottom:calc(100% - 48px);left:50%;transform:translateX(-50%) rotate(-3deg)}
+#fig.awake{animation:wave .86s ease-in-out infinite alternate}
+@keyframes wave{to{transform:translate(-50%,-6px) rotate(4deg)}}
+#rail{position:relative;width:91%;margin:10px 0 0;height:18px;background:#194b4d;border:3px solid #c98e47;box-shadow:0 2px #fff9da;border-radius:30px}
+#fill{position:relative;width:2%;height:100%;background:linear-gradient(#73e9d7,#30b0a5);transition:width .25s;border-radius:30px}
+#fill img{position:absolute;width:45px;height:auto;bottom:-8px;right:-20px;transform:rotate(-4deg);animation:sail 1.4s ease-in-out alternate infinite}
+@keyframes sail{to{transform:translateY(-4px) rotate(7deg)}}
+#status{font-size:clamp(17px,4.65vw,23px)}
+.home{color:#62503d;text-underline-offset:.22em;font-size:16px;padding:.5em}
+#retry{background:url('../images/desk/sign-orange.webp') center/100% 100%;color:#fff9e9;text-decoration:none;padding:16px 55px}
+#loading.ready{opacity:0;pointer-events:none}
+@media(max-height:570px){
+  .launch{gap:13vh;width:min(91vw,430px)}
+  .title{width:min(62%,50vh)}
+  #fig{width:83px;bottom:calc(100% - 31px)}
+  .packing{padding:35px 11% 24px;gap:.55em}
+  #status{font-size:17px}
+  #rail{margin-top:14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

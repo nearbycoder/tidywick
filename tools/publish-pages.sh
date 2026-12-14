@@ -25,7 +25,7 @@ export GIT_INDEX_FILE="$temp/index"
 export GIT_WORK_TREE="$PWD/site"
 cd site
 git read-tree --empty
-git add --force -- .nojekyll *.html *.css *.js *.vtt *.mp3 *.mp4 fonts images play/index.html play/play.js play/Build play/StreamingAssets
+git add --force -- .nojekyll *.html *.css *.js *.vtt *.mp3 *.mp4 fonts images notes play/index.html play/game.webmanifest play/play.js play/start.css play/Build play/StreamingAssets
 tree="$(git write-tree)"
 if [[ -n "$head" && "$tree" == "$(git rev-parse "$head^{tree}")" ]]; then
   echo "Pages already matches this build."
