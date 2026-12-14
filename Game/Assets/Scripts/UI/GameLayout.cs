@@ -26,6 +26,7 @@ namespace Tidywick
                 // The desk continues under the phone's safe areas. All the
                 // actual controls stay inside, even in a short browser tab.
                 var binding = new Rect(left - 36, full.y - 44, 1072, full.height + 88);
+                DeskEdges(binding);
                 Binding(table, binding, .9f);
                 table.Shape(Pad(roomRect, 7), C(0x754022));
                 table.Shape(Pad(roomRect, 4), C(0xF8C977));
@@ -37,6 +38,34 @@ namespace Tidywick
             if (!board.Clear)
                 Medallion(panel, Box(roomRect.xMax - 68, roomRect.y + 70, 111),
                     zoom > 1.05f ? Pin.Less : Pin.Zoom, ToggleZoom);
+        }
+
+        // A tablet can show both desk edges. A camera on one side of the
+        // display can expose just one. Keep these keepsakes out of hit testing.
+        void DeskEdges(Rect binding)
+        {
+            float margin = binding.xMin - full.xMin;
+            if (margin > 90)
+            {
+                float s = Mathf.Min(1, margin / 170);
+                float x = binding.xMin - margin * .67f, y = full.y + full.height * .23f;
+                table.Badge(Pin.Letter, Box(x, y, 236 * s), -19);
+                table.Badge(Pin.Shell, Box(x + 39 * s, y + 90 * s, 108 * s), 18);
+                for (int i = 0; i < 5; ++i)
+                    table.Badge(Pin.Paw, Box(x + (i % 2 == 0 ? 24 : -22) * s,
+                        full.yMax - (120 + i * 118) * s, 69 * s), 14 - i * 9, C(0x052729, .36f));
+            }
+            margin = full.xMax - binding.xMax;
+            if (margin <= 90) return;
+            float size = Mathf.Min(margin * .94f, 217);
+            float cx = binding.xMax + margin * .64f;
+            float cy = full.y + full.height * .285f;
+            var card = Box(cx, cy, size * 1.08f);
+            PaperPage(table, card, size / 440, 11);
+            table.Landmark(CurrentChapter, Box(cx, cy, size * .86f), 11);
+            Pasted(table, new Rect(cx - size * .30f, cy - size * .60f, size * .58f, size * .17f), 1, 5);
+            table.Badge(Pin.Pen, Box(cx - .12f * size, full.center.y + size, 1.36f * size), -33);
+            table.Badge(Pin.Compass, Box(cx, full.yMax - 1.19f * size, 1.12f * size), 17);
         }
 
         void DrawRoom()
@@ -151,27 +180,35 @@ namespace Tidywick
             get
             {
                 int n = 0;
-                for (int s = 0; s < Board.Capacity; s++) if (board.State.Slot(s) >= 0) n++;
+                for (int s = 0; s < board.Spaces; s++) if (board.State.Slot(s) >= 0) n++;
                 return n;
             }
         }
 
         void DrawBasket(float cx, float cy, float cell, float spacing)
         {
-            float trayWidth = spacing * 5 + 43;
+            float trayWidth = spacing * Board.Capacity + 43;
             var tray = new Rect(cx - trayWidth / 2, cy - cell * .687f, trayWidth, cell * 1.374f);
             panel.Picture("tray", tray);
-            for (int s = 0; s < Board.Capacity; s++)
+            if (board.Expanded)
             {
-                var r = Box(cx + (s - 2) * spacing, cy, cell);
+                spacing *= (float)Board.Capacity / board.Spaces;
+                cell = spacing - 5;
+            }
+            for (int s = 0; s < board.Spaces; s++)
+            {
+                var r = Box(cx + (s - (board.Spaces - 1) * .5f) * spacing, cy, cell);
                 int id = board.State.Slot(s);
                 slots[s] = r;
                 if (id == suggested && id >= 0) panel.Shape(Pad(r, 9), Yellow, 28);
+                else if (s >= Board.Capacity) panel.Shape(Pad(r, 4), Brass, 25);
                 panel.Pocket(1, Pad(r, 2));
                 if (id >= 0)
                 {
                     panel.Item(board.Pieces[id].icon, Pad(r, -5));
-                    Register(Pad(r, 4), () => Pick(id), "Return " + ItemName(id) + " to the room");
+                    var hit = Pad(r, 4);
+                    if (board.Expanded) hit = new Rect(r.center.x - spacing / 2, tray.y, spacing, tray.height);
+                    Register(hit, () => Pick(id), "Return " + ItemName(id) + " to the room");
                 }
             }
         }
@@ -180,7 +217,7 @@ namespace Tidywick
         {
             if (message != null) return message;
             if (board.Clear) return "Tap the star to hear its note.";
-            if (board.State.Empty < 0) return "Basket full. Tap an item to return it.";
+            if (board.Full) return "Basket full. Tap an item to return it.";
             if (board.State.HasItems) return "Tap a basket item to put it back.";
             if (board.PackedCount == 0) return "Tap an item that matches either list.";
             if (board.PackedCount < 6) return "Tap a list picture for a clue.";
@@ -203,7 +240,7 @@ namespace Tidywick
 
         void BasketTitle(Rect r)
         {
-            string label = Stored == Board.Capacity ? "Basket full" : $"Basket   {Stored} / {Board.Capacity}";
+            string label = board.Full ? "Basket full" : $"Basket   {Stored} / {board.Spaces}";
             panel.Label(label, r, Spread ? 45 : 32, Brass, Face.Bold);
         }
 

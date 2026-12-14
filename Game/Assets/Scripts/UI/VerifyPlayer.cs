@@ -13,6 +13,9 @@ namespace Tidywick
         {
             Application.logMessageReceived += AbortOnError;
             yield return null;
+#if UNITY_IOS
+            yield return InspectApple();
+#else
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-tidyScreens") >= 0)
             {
                 yield return InspectScreens();
@@ -69,6 +72,7 @@ namespace Tidywick
             Require(sheet == Sheet.Chapters, "return to journal", save.current);
             Debug.Log($"TIDYWICK PLAYER PASS / {save.Stars} rooms, {taps} moves.");
             Application.Quit(0);
+#endif
         }
 
         IEnumerator InspectScreens()
@@ -190,12 +194,20 @@ namespace Tidywick
 
         static void AbortOnError(string message, string trace, LogType type)
         {
-            if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert) Application.Quit(1);
+            if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert) return;
+#if UNITY_IOS
+            File.WriteAllText(Path.Combine(Application.persistentDataPath, "fail.txt"), message + "\n" + trace);
+#else
+            Application.Quit(1);
+#endif
         }
 
         IEnumerator Proof(string name, bool roomOnly = false)
         {
             yield return new WaitForEndOfFrame();
+#if UNITY_IOS
+            AppleFrame(name);
+#else
             Rect area = new Rect(0, 0, Screen.width, Screen.height);
             if (roomOnly)
             {
@@ -210,6 +222,7 @@ namespace Tidywick
             File.WriteAllBytes(Path.Combine(output, name + ".png"), screen.EncodeToPNG());
             if (name == "books") Debug.Log("TIDYWICK FRAMES / " + output);
             Destroy(screen);
+#endif
         }
     }
 }

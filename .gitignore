@@ -30,6 +30,7 @@ node_modules/
 .env*
 *.mobileprovision
 *.p12
+*.p8
 *.keystore
 *.jks
 

@@ -27,6 +27,7 @@ namespace Tidywick.Editor
             Verify(journal.Stars == 0 && journal.CanVisit(0) && !journal.CanVisit(1), "new journal");
             Verify(Journal.Decode(island, "{broken").Stars == 0, "malformed journal");
             CheckExpansion(island);
+            CheckRewardJournal(island);
             int total = 0, trials = Environment.GetCommandLineArgs().Contains("-stress") ? 500 : 12;
             var types = new HashSet<string>();
             var random = new Random(2309);
@@ -62,12 +63,13 @@ namespace Tidywick.Editor
                 }
                 Verify(board.Undo() == -1 && board.Tap(-1) == Move.Invalid, "empty undo");
                 CheckBasket(board);
+                CheckExtraSpaces(board, map);
                 Solve(board);
                 Verify(board.PackedCount == board.Pieces.Length && board.Hint() == -1, "clear");
                 Verify(Board.Restore(room, board.Save(), map).Clear, "restore clear");
                 Verify(!Board.Restore(room, new[] { int.MaxValue }, map).CanUndo, "corrupt save");
                 while (board.CanUndo) board.Undo();
-                Verify(board.PackedCount == 0 && board.State.Empty == 0 && board.Save().Length == 0, "undo all");
+                Verify(board.PackedCount == 0 && !board.State.HasItems && board.Save().Length == 0, "undo all");
                 for (int trial = 0; trial < trials; trial++)
                 {
                     board = new Board(room, map);
@@ -140,12 +142,38 @@ namespace Tidywick.Editor
                 updated.NextChapter(count / Island.ChapterSize - 1) == count / Island.ChapterSize, "next book after old ending");
         }
 
+        static void CheckRewardJournal(Island island)
+        {
+            var journal = Journal.Decode(island, "");
+            var board = new Board(island.rooms[0]);
+            CheckBasket(board);
+            board.Expand();
+            foreach (int id in board.DrawOrder)
+                if (!board.Full && board.Visible(id) && !board.IsOpen(id) && board.Cover(id) == -1)
+                    board.Tap(id);
+            var page = journal.pages[0];
+            page.entered = page.extraSpaces = journal.hideOffers = true;
+            page.moves = board.Save();
+            var resumed = Journal.Decode(island, JsonUtility.ToJson(journal));
+            Verify(resumed.hideOffers && !resumed.pages[1].extraSpaces, "video preference and room scope");
+            var loaded = resumed.pages[0];
+            var restored = Board.Restore(island.rooms[0], loaded.moves, expanded: loaded.extraSpaces);
+            Verify(restored.Full && restored.Expanded && restored.State.Same(board.State), "resume seven items from disk");
+            page.found = true;
+            Verify(!Journal.Decode(island, JsonUtility.ToJson(journal)).pages[0].extraSpaces, "forget reward on completion");
+            page.found = false;
+            journal.version--;
+            resumed = Journal.Decode(island, JsonUtility.ToJson(journal));
+            Verify(resumed.hideOffers && !resumed.pages[0].extraSpaces && resumed.pages[0].moves.Length == 0,
+                "changed room layout resets the run and preserves privacy settings");
+        }
+
         static void CheckBasket(Board board)
         {
             foreach (int id in board.DrawOrder)
                 if (board.Cover(id) == -1 && !board.IsOpen(id))
                 {
-                    bool full = board.State.Empty < 0;
+                    bool full = board.Full;
                     var packed = board.State;
                     Move result = board.Tap(id);
                     if (full)
@@ -157,7 +185,29 @@ namespace Tidywick.Editor
                     }
                     Verify(result == Move.Stashed, "stash");
                 }
-            Verify(board.State.Empty < 0, "reachable full basket");
+            Verify(board.Full, "reachable full basket");
+        }
+
+        static void CheckExtraSpaces(Board original, Scatter layout)
+        {
+            Verify(original.Full && !original.Expanded && original.Spaces == 5, "free capacity");
+            var board = Board.Restore(original.Room, original.Save(), layout);
+            board.Expand();
+            board.Expand();
+            Verify(!board.Full && board.Spaces == 7 && board.State.Same(original.State), "single room upgrade");
+            foreach (int id in board.DrawOrder)
+            {
+                if (board.Full) break;
+                if (board.Visible(id) && board.Cover(id) == -1 && !board.IsOpen(id)) board.Tap(id);
+            }
+            Verify(board.Full && board.State.Slot(6) >= 0, "seven reachable spaces");
+            var clone = Board.Restore(board.Room, board.Save(), layout, expanded: true);
+            Verify(clone.Full && clone.Expanded && clone.State.Same(board.State), "restore both bonus pockets");
+            int last = clone.State.Slot(6);
+            Verify(clone.Tap(last) == Move.Returned && clone.Undo() == last && clone.Full, "return seventh spare");
+            Solve(clone);
+            while (board.CanUndo) board.Undo();
+            Verify(board.Expanded && !board.State.HasItems && !original.Expanded, "reward survives undo only in its run");
         }
 
         static void Solve(Board board)
@@ -175,7 +225,7 @@ namespace Tidywick.Editor
                     board.Tap(id);
                 }
             }
-            Verify(board.Clear && board.State.Empty == 0, board.Room.name + " hint loop or deadlock");
+            Verify(board.Clear && !board.State.HasItems, board.Room.name + " hint loop or deadlock");
         }
     }
 }

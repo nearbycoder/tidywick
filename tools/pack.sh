@@ -2,14 +2,25 @@
 # Package existing Unity outputs without editor caches, symbols or signing material.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version="$(awk '/^  bundleVersion:/{print $2}' Game/ProjectSettings/ProjectSettings.asset)"
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
-dest="$PWD/Builds/Packages/$version"
-mkdir -p "$dest"
+project_version="$(awk '/^  bundleVersion:/{print $2}' Game/ProjectSettings/ProjectSettings.asset)"
+[[ "$project_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 package() {
   local target="$1"
+  local version="$project_version" build="" app=""
+  if [[ "$target" == Simulator ]]; then
+    app="${SIMULATOR_APP:-.work/sim-data/Build/Products/Release-iphonesimulator/Tidywick.app}"
+    test -x "$app/Tidywick"
+    [[ "$(plutil -extract CFBundleSupportedPlatforms.0 raw "$app/Info.plist")" == iPhoneSimulator ]]
+    [[ "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" == com.nearbycoder.tidywick ]]
+    version="$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")"
+    build="$(plutil -extract CFBundleVersion raw "$app/Info.plist")"
+    [[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ && "$build" =~ ^[0-9]+$ ]] || exit 2
+  fi
+  local dest="$PWD/Builds/Packages/$version"
+  mkdir -p "$dest"
+  echo "$version" >>"$tmp/versions"
   local name="Tidywick-$version-$target"
   case "$target" in
     macOS)
@@ -30,10 +41,7 @@ package() {
       cp Builds/Android/Tidywick.apk "$tmp/$name-arm64-test.apk"
       ;;
     Simulator)
-      local app="${SIMULATOR_APP:-.work/sim-data/Build/Products/Release-iphonesimulator/Tidywick.app}"
-      test -x "$app/Tidywick"
-      [[ "$(plutil -extract CFBundleSupportedPlatforms.0 raw "$app/Info.plist")" == iPhoneSimulator ]]
-      [[ "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" == "$version" ]]
+      name="$name-$build"
       ditto -c -k --keepParent "$app" "$tmp/$name.zip"
       ;;
     Web)
@@ -50,16 +58,19 @@ package() {
 }
 if [[ $# -eq 0 ]]; then set -- macOS Windows Linux Android; fi
 for platform in "$@"; do package "$platform"; done
-(
-  cd "$dest"
-  for file in Tidywick-"$version"-*; do
-    case "$file" in
-      *.zip|*.apk) unzip -tq "$file" >/dev/null ;;
-      *.tar.gz) tar -tzf "$file" >/dev/null ;;
-      *) exit 2 ;;
-    esac
-  done
-  shasum -a 256 Tidywick-"$version"-* > SHA256SUMS
-  shasum -a 256 -c SHA256SUMS
-)
-echo "$dest"
+while read -r version; do
+  dest="$PWD/Builds/Packages/$version"
+  (
+    cd "$dest"
+    for file in Tidywick-"$version"-*; do
+      case "$file" in
+        *.zip|*.apk) unzip -tq "$file" >/dev/null ;;
+        *.tar.gz) tar -tzf "$file" >/dev/null ;;
+        *) exit 2 ;;
+      esac
+    done
+    shasum -a 256 Tidywick-"$version"-* > SHA256SUMS
+    shasum -a 256 -c SHA256SUMS
+  )
+  echo "$dest"
+done < <(sort -u "$tmp/versions")

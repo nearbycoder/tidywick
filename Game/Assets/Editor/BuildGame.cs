@@ -91,9 +91,20 @@ namespace Tidywick.Editor
             Directory.CreateDirectory(Path.GetDirectoryName(dest));
             var oldSdk = PlayerSettings.iOS.sdkVersion;
             var oldSimArch = PlayerSettings.iOS.simulatorSdkArchitecture;
+#if UNITY_IOS
+            string oldVersion = PlayerSettings.bundleVersion;
+            string oldNumber = PlayerSettings.iOS.buildNumber;
+            string oldBundleId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.iOS);
+            if (verifyPlayer && !simulator) throw new BuildFailedException("The QA player requires the simulator.");
+#endif
             bool oldBundle = EditorUserBuildSettings.buildAppBundle;
             try
             {
+#if UNITY_IOS
+                PlayerSettings.bundleVersion = AppleDistribution.Version;
+                PlayerSettings.iOS.buildNumber = AppleDistribution.BuildNumber;
+                if (verifyPlayer) PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, Bundle + ".qa");
+#endif
                 if (target == BuildTarget.iOS) PlayerSettings.iOS.sdkVersion = simulator ? iOSSdkVersion.SimulatorSDK : iOSSdkVersion.DeviceSDK;
                 if (simulator)
                     PlayerSettings.iOS.simulatorSdkArchitecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture ==
@@ -113,6 +124,11 @@ namespace Tidywick.Editor
             }
             finally
             {
+#if UNITY_IOS
+                PlayerSettings.iOS.buildNumber = oldNumber;
+                PlayerSettings.bundleVersion = oldVersion;
+                if (verifyPlayer) PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, oldBundleId);
+#endif
                 if (simulator) PlayerSettings.iOS.simulatorSdkArchitecture = oldSimArch;
                 if (target == BuildTarget.iOS) PlayerSettings.iOS.sdkVersion = oldSdk;
                 if (target == BuildTarget.Android) EditorUserBuildSettings.buildAppBundle = oldBundle;

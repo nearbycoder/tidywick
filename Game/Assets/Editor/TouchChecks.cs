@@ -11,7 +11,11 @@ namespace Tidywick.Editor
     // points drive the player through its regular input path in browser QA.
     public static class TouchChecks
     {
-        [Serializable] class RouteBook { public List<Route> rooms = new List<Route>(); }
+        [Serializable] class RouteBook
+        {
+            public List<Route> rooms = new List<Route>();
+            public List<Tap> basket = new List<Tap>();
+        }
         [Serializable] class Route { public string key; public List<Tap> taps = new List<Tap>(); }
         [Serializable] class Tap { public int x, y, slot, packed, spare; }
         [MenuItem("Tidywick/Check touch targets")]
@@ -30,6 +34,7 @@ namespace Tidywick.Editor
                 foreach (var room in island.rooms)
                 {
                     if (room.chapter != chapter) continue;
+                    if (room == island.rooms[0]) CheckOverflow(room, routes);
                     var board = new Board(room);
                     var path = new Route { key = room.key };
                     routes.rooms.Add(path);
@@ -66,6 +71,28 @@ namespace Tidywick.Editor
             Directory.CreateDirectory("../.work");
             File.WriteAllText("../.work/routes.json", JsonUtility.ToJson(routes));
             Debug.Log($"TIDYWICK TOUCH PASS / {routes.rooms.Count} rooms, {taps} taps, {adjusted} off center.");
+        }
+
+        // Supply deterministic tap targets for the Simulator test. Use the same
+        // alpha hit tests and collision rules as the player, including after undo.
+        static void CheckOverflow(Room room, RouteBook routes)
+        {
+            var board = new Board(room);
+            for (int i = board.DrawOrder.Length - 1; i >= 0 && routes.basket.Count < 7; --i)
+            {
+                int id = board.DrawOrder[i];
+                var item = board.Pieces[id];
+                if (!board.Visible(id) || board.IsOpen(id) || board.Cover(id) >= 0 ||
+                    item.y < 120 || item.y > 1160 || !Reachable(board, id, item.x, item.y)) continue;
+                if (board.Full)
+                {
+                    if (board.Tap(id) != Move.Full) room.Fail("Expected the basket offer.");
+                    board.Expand();
+                }
+                if (board.Tap(id) != Move.Stashed) room.Fail("Cannot stash spare.");
+                routes.basket.Add(new Tap { x = item.x, y = item.y, slot = board.State.SlotOf(id) });
+            }
+            if (!board.Full || !board.Expanded) room.Fail("Could not fill seven basket spaces.");
         }
 
         static bool Reachable(Board b, int id, int x, int y)

@@ -8,7 +8,7 @@ namespace Tidywick
     {
         public string key;
         public bool found;
-        public bool entered, replaying;
+        public bool entered, replaying, extraSpaces;
         public bool Solved => found && !replaying;
         public int[] moves;
     }
@@ -21,7 +21,7 @@ namespace Tidywick
         const string SaveKey = "tidywick.journal.v1";
         public int version;
         public int current;
-        public bool quiet, silent, still, atEnding;
+        public bool quiet, silent, still, atEnding, hideOffers;
         public Page[] pages;
 
         public int Stars
@@ -92,7 +92,8 @@ namespace Tidywick
                 pages = new Page[island.rooms.Length],
                 quiet = saved?.quiet ?? false,
                 silent = saved?.silent ?? false,
-                still = saved?.still ?? false
+                still = saved?.still ?? false,
+                hideOffers = saved?.hideOffers ?? false
             };
             for (int i = 0; i < journal.pages.Length; i++)
             {
@@ -104,6 +105,7 @@ namespace Tidywick
                     found = previous?.found == true && journal.CanVisit(i),
                     entered = previous?.entered == true || previous?.found == true,
                     replaying = previous?.replaying == true && saved.version == island.version,
+                    extraSpaces = previous?.extraSpaces == true && !previous.Solved && saved.version == island.version,
                     moves = saved?.version == island.version && previous?.moves != null ? previous.moves : Array.Empty<int>()
                 };
             }

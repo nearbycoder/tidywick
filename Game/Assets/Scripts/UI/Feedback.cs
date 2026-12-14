@@ -27,7 +27,7 @@ namespace Tidywick
         {
             var piece = board.Pieces[id];
             if (board.Cover(id) >= 0) return "Lift the item on top first";
-            if (!board.IsOpen(id)) return board.State.Empty < 0 ? "Basket is full" : "Save in basket";
+            if (!board.IsOpen(id)) return board.Full ? "Basket is full" : "Save in basket";
             int left = Room.quantities[piece.goal] - board.State.Count(piece.goal);
             return $"{Room.requests[piece.Request].name}   •   {left} left";
         }

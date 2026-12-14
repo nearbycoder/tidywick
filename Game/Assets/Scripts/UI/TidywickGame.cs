@@ -10,7 +10,7 @@ namespace Tidywick
     public sealed partial class TidywickGame : MonoBehaviour
     {
         enum View { Cover, Game, Finale }
-        enum Sheet { None, Intro, Menu, How, Rooms, Chapters, Restart, Found, Memory, Songs }
+        enum Sheet { None, Intro, Menu, How, Rooms, Chapters, Restart, Found, Memory, Songs, Basket, Privacy }
 
         Island island;
         Journal save;
@@ -39,7 +39,7 @@ namespace Tidywick
         bool dirty;
         readonly List<Target> targets = new List<Target>();
         readonly List<Flight> flights = new List<Flight>();
-        readonly Rect[] slots = new Rect[Board.Capacity];
+        readonly Rect[] slots = new Rect[Board.MaxCapacity];
         readonly Dictionary<int, Rect> destinations = new Dictionary<int, Rect>();
 
         static Color C(uint rgb, float alpha = 1) => new Color32(
@@ -103,6 +103,14 @@ namespace Tidywick
             lastWidth = Screen.width;
             lastHeight = Screen.height;
             safe = Screen.safeArea;
+#if TIDYWICK_VERIFY_PLAYER && UNITY_IOS
+            if (proofTexture)
+            {
+                lastWidth = proofTexture.width;
+                lastHeight = proofTexture.height;
+                safe = proofSafe;
+            }
+#endif
             if (safe.width <= 0 || safe.height <= 0) safe = new Rect(0, 0, lastWidth, lastHeight);
             wide = safe.width / safe.height >= 1.015f;
             float scale = wide ? Mathf.Min(safe.width / 1680, safe.height / 1330)
@@ -126,7 +134,11 @@ namespace Tidywick
 
         void Update()
         {
-            if (Screen.width != lastWidth || Screen.height != lastHeight || safe != Screen.safeArea) Layout();
+            bool resized = Screen.width != lastWidth || Screen.height != lastHeight || safe != Screen.safeArea;
+#if TIDYWICK_VERIFY_PLAYER && UNITY_IOS
+            if (proofTexture) resized = false;
+#endif
+            if (resized) Layout();
             if (message != null && Time.unscaledTime >= messageEnd) { message = null; dirty = true; }
             if (suggested != -1 && Time.unscaledTime > suggestedUntil) { suggested = -1; dirty = true; }
             if (dirty) Draw();
@@ -212,9 +224,14 @@ namespace Tidywick
             if (replay)
             {
                 page.moves = Array.Empty<int>();
+                page.extraSpaces = false;
                 page.replaying = page.found;
             }
-            board = page.Solved ? Board.Completed(island.rooms[index]) : Board.Restore(island.rooms[index], page.moves);
+            board = page.Solved ? Board.Completed(island.rooms[index])
+                                : Board.Restore(island.rooms[index], page.moves, expanded: page.extraSpaces);
+#if UNITY_IOS && !UNITY_EDITOR
+            offerSeen = false;
+#endif
             StartView(View.Game);
             if (!page.entered)
             {
@@ -245,6 +262,7 @@ namespace Tidywick
             if (view != View.Game || !board.Clear || sheet != Sheet.None) return;
             Current.found = true;
             Current.replaying = false;
+            Current.extraSpaces = false;
             Current.moves = Array.Empty<int>();
             score.Song(ChapterStart, save.current % Island.ChapterSize + 1);
             Show(Sheet.Found);
@@ -291,7 +309,7 @@ namespace Tidywick
             if (id < 0) id = board.Hint();
             bool covered = board.Cover(id) >= 0;
             while (board.Cover(id) >= 0) id = board.Cover(id);
-            if (board.State.Empty < 0 && board.Visible(id) && !board.IsOpen(id))
+            if (board.Full && board.Visible(id) && !board.IsOpen(id))
             {
                 // A picture clue may lead to a future object. If there is
                 // no space, show a legal step instead of a blocked pickup.
@@ -321,7 +339,15 @@ namespace Tidywick
             ClearMessage();
             if (move == Move.Invalid) return;
             if (move == Move.Covered) { score.Soft(); Hint(id); return; }
-            if (move == Move.Full) { score.Soft(); Say("Basket full. Tap a spare to put it back."); return; }
+            if (move == Move.Full)
+            {
+                score.Soft();
+#if UNITY_IOS && !UNITY_EDITOR
+                if (CanOfferSpaces && !offerSeen) { OfferSpaces(); return; }
+#endif
+                Say("Basket full. Tap a spare to put it back.");
+                return;
+            }
             if (move == Move.Stashed)
             {
                 Fly(id, start, slots[board.State.SlotOf(id)]);
@@ -340,7 +366,7 @@ namespace Tidywick
                 bool done = oldA != board.RequestAt(0) || oldB != board.RequestAt(1);
                 score.Pack(done, board.PackedCount);
                 if (done && !board.Clear) Say(Room.requests[board.Pieces[id].Request].name + " packed!", 1.9f);
-                for (int s = 0; s < slots.Length; s++)
+                for (int s = 0; s < board.Spaces; s++)
                 {
                     int other = before.Slot(s);
                     if (other < 0 || !board.IsPacked(other)) continue;

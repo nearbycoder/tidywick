@@ -15,7 +15,7 @@ namespace Tidywick
         public int PackedCount { get; private set; }
         public int Slot(int index) => slots[index];
         public int SlotOf(int id) => locations[id] - Pocket;
-        public int Empty => Array.IndexOf(slots, -1);
+        public int Empty(int capacity) => Array.IndexOf(slots, -1, 0, capacity);
         public bool HasItems => Array.Exists(slots, item => item >= 0);
         public bool IsPacked(int id) => locations[id] == Packed;
         public bool Visible(int id) => locations[id] == Floor;
@@ -25,7 +25,7 @@ namespace Tidywick
         {
             locations = new byte[items];
             counts = new int[goals];
-            slots = new int[Board.Capacity];
+            slots = new int[Board.MaxCapacity];
             for (int i = 0; i < slots.Length; i++) slots[i] = -1;
         }
 
@@ -43,9 +43,8 @@ namespace Tidywick
             locations[id] = Floor;
         }
 
-        public void Stash(int id)
+        public void Stash(int id, int slot)
         {
-            int slot = Empty;
             locations[id] = (byte)(Pocket + slot);
             slots[slot] = id;
         }
@@ -70,6 +69,13 @@ namespace Tidywick
     public sealed class Board
     {
         public const int Capacity = 5;
+        public const int MaxCapacity = Capacity + 2;
+        // A room upgrade belongs to this run, outside the undo stack.
+        // Historic positions have room for both pockets even before they open.
+        public int Spaces { get; private set; } = Capacity;
+        public bool Expanded => Spaces == MaxCapacity;
+        public bool Full => State.Empty(Spaces) < 0;
+        public void Expand() => Spaces = MaxCapacity;
         public readonly Room Room;
         public readonly Piece[] Pieces;
         public readonly int[] DrawOrder;
@@ -116,12 +122,12 @@ namespace Tidywick
             bool returning = State.SlotOf(id) >= 0;
             if (!returning && Cover(id) != -1) return Move.Covered;
             bool open = IsOpen(id);
-            if (!returning && !open && State.Empty < 0) return Move.Full;
+            if (!returning && !open && Full) return Move.Full;
             history.Push(State);
             actions.Add(id);
             State = new Position(State);
             if (returning) { State.Return(id); return Move.Returned; }
-            if (!open) { State.Stash(id); return Move.Stashed; }
+            if (!open) { State.Stash(id, State.Empty(Spaces)); return Move.Stashed; }
 
             State.Pack(id, Pieces[id].goal);
             // A transfer can itself reveal another order.
@@ -129,7 +135,7 @@ namespace Tidywick
             do
             {
                 again = false;
-                for (int i = 0; i < Capacity; i++)
+                for (int i = 0; i < Spaces; i++)
                 {
                     int stored = State.Slot(i);
                     if (stored < 0 || !IsOpen(stored)) continue;
@@ -182,8 +188,8 @@ namespace Tidywick
                 else if (q == second && other < 0 && Cover(id) < 0) other = id;
             }
             if (other >= 0) return other;
-            if (State.Empty < 0)
-                for (int s = Capacity - 1; s >= 0; s--)
+            if (Full)
+                for (int s = Spaces - 1; s >= 0; s--)
                     if (Pieces[State.Slot(s)].band > first) return State.Slot(s);
             while (Cover(next) >= 0) next = Cover(next);
             return next;
@@ -198,9 +204,10 @@ namespace Tidywick
             return board;
         }
 
-        public static Board Restore(Room room, int[] moves, Scatter layout = null)
+        public static Board Restore(Room room, int[] moves, Scatter layout = null, bool expanded = false)
         {
             var board = new Board(room, layout);
+            if (expanded) board.Expand();
             if (moves == null || moves.Length > 8192) return board;
             foreach (int id in moves)
             {

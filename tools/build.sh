@@ -16,7 +16,8 @@ case "$job" in
   bundle) target=Android; extra+=(-tidyBundle) ;;
   ios) target=iOS ;;
   simulator) target=iOS; extra+=(-tidySimulator) ;;
-  *) echo 'Use test, touch, setup, web, mac, verify-mac, windows, linux, android, bundle, ios or simulator.' >&2; exit 2 ;;
+  verify-simulator) target=iOS; extra+=(-tidySimulator -tidyVerifyPlayer) ;;
+  *) echo 'Use test, touch, setup, web, mac, verify-mac, windows, linux, android, bundle, ios, simulator or verify-simulator.' >&2; exit 2 ;;
 esac
 if [ -n "${target:-}" ]; then
   extra+=(-buildTarget "$target")

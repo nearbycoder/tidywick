@@ -85,6 +85,10 @@ namespace Tidywick
             switch (sheet)
             {
                 case Sheet.Menu: Show(Sheet.None); break;
+#if UNITY_IOS && !UNITY_EDITOR
+                case Sheet.Basket: DismissBasket(); break;
+                case Sheet.Privacy: ClosePrivacy(); break;
+#endif
                 case Sheet.How: Show(returnTo); break;
                 case Sheet.Rooms: Show(beforeRooms); break;
                 case Sheet.Chapters: Show(beforeChapters); break;

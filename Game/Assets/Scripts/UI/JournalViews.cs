@@ -95,6 +95,10 @@ namespace Tidywick
                 case Sheet.Rooms: DrawRooms(); break;
                 case Sheet.Chapters: DrawChapters(); break;
                 case Sheet.Restart: DrawConfirm(); break;
+#if UNITY_IOS && !UNITY_EDITOR
+                case Sheet.Basket: DrawBasketOffer(); break;
+                case Sheet.Privacy: DrawPrivacy(); break;
+#endif
                 default: DrawStory(); break;
             }
         }
@@ -209,11 +213,22 @@ namespace Tidywick
             {
                 Button(modal, At(r, 66, 737, 358, 106), "Restart", () => Show(Sheet.Restart), Enamel.Ivory, Pin.Restart, 36);
                 Button(modal, At(r, 445, 737, 358, 106), "Title", () => StartView(View.Cover), Enamel.Ivory, Pin.Home, 37);
-                modal.Label(unsaved ? "Progress lasts for this session" : "Saved on this device",
-                    Across(r, 862, 61), 30, Muted);
+#if UNITY_IOS && !UNITY_EDITOR
+                if (CanOfferSpaces)
+                    Button(modal, At(r, 166, 848, 538, 88), "More basket space", OfferSpaces, Enamel.Teal, Pin.Parcel, 36);
+                else
+#endif
+                    modal.Label(unsaved ? "Progress lasts for this session" : "Saved on this device",
+                        Across(r, 862, 61), 30, Muted);
             }
+#if UNITY_IOS && !UNITY_EDITOR
+            Button(modal, At(r, 66, r.height - 175, 358, 111), "Privacy & ads", OpenPrivacy, Enamel.Ivory, Pin.Seal, 35);
+            Button(modal, At(r, 445, r.height - 175, 358, 111), playing ? "Resume" : "Done",
+                () => Show(Sheet.None), Enamel.Orange, playing ? Pin.Paw : Pin.Check, 40);
+#else
             Button(modal, At(r, 177, r.height - 175, 516, 115), playing ? "Resume" : "Done",
                 () => Show(Sheet.None), Enamel.Orange, playing ? Pin.Paw : Pin.Check, 45);
+#endif
         }
 
         void Switch(Rect r, float y, string words, Pin icon, bool on, Action toggle)
@@ -239,7 +254,7 @@ namespace Tidywick
             CloseAt(r, () => Show(returnTo));
             modal.Label("How to play", Across(r, 56, 101, 120), 62, Ink, Face.Title);
             Explain(r, 193, 0, "Match either list", "Tap an item you see on a list. Pack every copy of its three items to get a new list.");
-            Explain(r, 422, 1, "Make some space", "Tap an extra item to move it to your basket. Tap it again to put it back. You have five spaces.");
+            Explain(r, 422, 1, "Make some space", "Tap an extra item to move it to your basket. Tap it again to put it back. You start with five spaces.");
             Explain(r, 650, 2, "Find a hidden item", "Tap a list picture for a clue. Hold an item to inspect it. Zoom with the magnifier and drag to move.");
             modal.Label(wide ? "U   Undo      H   Hint      + / −   Zoom      Esc   Menu" : "Clear the room to hear its singing star.",
                 Across(r, 890, 59, 58), 32, Teal, Face.Bold);
@@ -269,7 +284,8 @@ namespace Tidywick
             PaperPage(modal, r, 1.06f);
             modal.Badge(Pin.Restart, Box(r.center.x, r.y + 14, 165), -19);
             modal.Label("Restart this room?", Across(r, 118, 90, 60), 55, Ink, Face.Title);
-            modal.Label("This puts every item back. You’ll keep your stars and progress in other rooms.",
+            modal.Label(board.Expanded ? "This puts every item back and resets your basket to five spaces. You’ll keep your stars."
+                : "This puts every item back. You’ll keep your stars and progress in other rooms.",
                 Across(r, 220, 145, 77), 37, Ink, Face.Body, TextAnchor.MiddleCenter, true);
             Button(modal, At(r, 70, 399, 341, 108), "Cancel", () => Show(Sheet.Menu), Enamel.Ivory, null, 40);
             Button(modal, At(r, 437, 399, 341, 108), "Restart", () => Visit(save.current, true), Enamel.Orange, Pin.Restart, 39);
